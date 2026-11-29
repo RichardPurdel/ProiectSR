@@ -2,3 +2,6 @@ Flask
 pandas
 numpy
 scikit-learn
+deep-translator
+langdetect
+Flask-Login

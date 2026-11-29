@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Login | SmartRecipe</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="auth-page">
+
+    <nav class="auth-navbar">
+        <a href="{{ url_for('index') }}" class="auth-logo">
+            SmartRecipe<span>.</span>
+        </a>
+
+        <div class="auth-nav-links">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('auth.register') }}">Register</a>
+        </div>
+    </nav>
+
+    <main class="auth-container">
+
+        <div class="auth-card">
+
+            <span class="auth-eyebrow">WELCOME BACK</span>
+
+            <h1>Log in to your account</h1>
+
+            <p class="auth-description">
+                Your next favorite recipe is waiting for you.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                    <div class="auth-alert {{ category }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST"
+                  action="{{ url_for('auth.login') }}"
+                  class="auth-form">
+
+                <label for="email">Email address</label>
+
+                <input type="email"
+                       id="email"
+                       name="email"
+                       placeholder="Enter your email"
+                       autocomplete="email"
+                       required>
+
+                <label for="password">Password</label>
+
+                <input type="password"
+                       id="password"
+                       name="password"
+                       placeholder="Enter your password"
+                       autocomplete="current-password"
+                       required>
+
+                <button type="submit" class="auth-button">
+                    Log in
+                </button>
+
+            </form>
+
+            <p class="auth-footer">
+                Don't have an account?
+                <a href="{{ url_for('auth.register') }}">
+                    Create an account
+                </a>
+            </p>
+
+        </div>
+
+    </main>
+
+</body>
+</html>
