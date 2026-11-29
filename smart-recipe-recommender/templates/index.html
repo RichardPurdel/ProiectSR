@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -16,13 +15,67 @@
 
 <body>
 
+    <!-- Navigation -->
+
     <header class="navbar">
 
-        <a class="logo" href="/">SmartRecipe.</a>
+        <a class="logo" href="{{ url_for('index') }}">
+            SmartRecipe.
+        </a>
 
         <nav>
-            <a href="/">Home</a>
-            <a href="#search">Find recipes</a>
+
+            <a href="{{ url_for('index') }}">Home</a>
+
+            <a href="{{ url_for('index') }}#search">
+                Find recipes
+            </a>
+
+            {% if current_user.is_authenticated %}
+
+                <details class="user-menu">
+
+                    <summary>
+                        <span class="user-avatar">
+                            {{ current_user.username[0]|upper }}
+                        </span>
+
+                        <span>{{ current_user.username }}</span>
+
+                        <span class="menu-arrow">▾</span>
+                    </summary>
+
+                    <div class="user-dropdown">
+
+                        <div class="user-info">
+
+                            <strong>
+                                {{ current_user.username }}
+                            </strong>
+
+                            <small>
+                                {{ current_user.email }}
+                            </small>
+
+                        </div>
+
+                        <form method="POST"
+                              action="{{ url_for('auth.logout') }}"
+                              class="logout-form">
+
+                            <button type="submit"
+                                    class="logout-button">
+                                Logout
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </details>
+
+            {% endif %}
+
         </nav>
 
     </header>
@@ -40,6 +93,7 @@
             <h1>Good food starts<br>with what you have.</h1>
 
             <p>
+                Welcome, {{ current_user.username }}!
                 Discover delicious recipes using the
                 ingredients you already have at home.
             </p>
@@ -50,7 +104,8 @@
 
         <section class="search-section" id="search">
 
-            <form method="POST">
+            <form method="POST"
+                  action="{{ url_for('index') }}">
 
                 <h2>What's in your fridge?</h2>
 
@@ -65,8 +120,31 @@
                     required>{{ ingredients }}</textarea>
 
                 <small>
-                    Enter your ingredients separated by commas.
+                    Enter your ingredients in your preferred language,
+                    separated by commas.
                 </small>
+
+                {% if translation_error %}
+
+                    <div class="auth-alert error" role="alert">
+
+                        {{ translation_error }}
+
+                    </div>
+
+                {% endif %}
+
+                {% if translated_ingredients and translated_ingredients != ingredients %}
+
+                    <div class="translation-info">
+
+                        <strong>Detected ingredients:</strong>
+
+                        <p>{{ translated_ingredients }}</p>
+
+                    </div>
+
+                {% endif %}
 
                 <label for="top_n">
                     Number of recommendations
@@ -173,11 +251,122 @@
                                 aria-label="Recipe similarity">
                             </progress>
 
-                            <!-- Ingredients -->
+                            <!-- Ingredient coverage -->
+
+                            {% if recipe.coverage is defined %}
+
+                                <div class="coverage-box">
+
+                                    <div class="coverage-header">
+
+                                        <strong>
+                                            Ingredient match
+                                        </strong>
+
+                                        <span>
+                                            {{ recipe.coverage }}%
+                                        </span>
+
+                                    </div>
+
+                                    <progress
+                                        class="coverage-progress"
+                                        value="{{ recipe.coverage }}"
+                                        max="100"
+                                        aria-label="Ingredient coverage">
+                                    </progress>
+
+                                    <p class="coverage-description">
+
+                                        You have
+                                        {{ recipe.available_count }}
+                                        of
+                                        {{ recipe.total_count }}
+                                        ingredients.
+
+                                    </p>
+
+                                    <div class="ingredient-stats">
+
+                                        <span class="available-badge">
+                                            ✓ {{ recipe.available_count }} available
+                                        </span>
+
+                                        <span class="missing-badge">
+                                            {{ recipe.missing_count }} missing
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                                <!-- Available ingredients -->
+
+                                <details class="available-details">
+
+                                    <summary>
+                                        Available ingredients
+                                        ({{ recipe.available_count }})
+                                    </summary>
+
+                                    {% if recipe.available_ingredients %}
+
+                                        <ul>
+
+                                            {% for ingredient in recipe.available_ingredients %}
+
+                                                <li>{{ ingredient }}</li>
+
+                                            {% endfor %}
+
+                                        </ul>
+
+                                    {% else %}
+
+                                        <p>No matching ingredients.</p>
+
+                                    {% endif %}
+
+                                </details>
+
+                                <!-- Missing ingredients -->
+
+                                <details class="missing-details">
+
+                                    <summary>
+                                        Missing ingredients
+                                        ({{ recipe.missing_count }})
+                                    </summary>
+
+                                    {% if recipe.missing_ingredients %}
+
+                                        <ul>
+
+                                            {% for ingredient in recipe.missing_ingredients %}
+
+                                                <li>{{ ingredient }}</li>
+
+                                            {% endfor %}
+
+                                        </ul>
+
+                                    {% else %}
+
+                                        <p>
+                                            You have all the ingredients!
+                                        </p>
+
+                                    {% endif %}
+
+                                </details>
+
+                            {% endif %}
+
+                            <!-- All ingredients -->
 
                             <details>
 
-                                <summary>Ingredients</summary>
+                                <summary>All ingredients</summary>
 
                                 <ul>
 

@@ -702,3 +702,264 @@ footer p {
         font-size: 27px;
     }
 }
+/* =========================================
+   USER NAVIGATION
+   ========================================= */
+
+.navbar nav {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.user-menu {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.user-menu > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: #edf2e8;
+    color: #244b38;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.user-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.user-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #244b38;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.menu-arrow {
+    font-size: 12px;
+}
+
+.user-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 250px;
+    padding: 15px;
+    background: #ffffff;
+    border: 1px solid #e5e8df;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(36, 75, 56, 0.12);
+    z-index: 1000;
+    box-sizing: border-box;
+}
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 5px 16px;
+    border-bottom: 1px solid #e5e8df;
+}
+
+.user-info strong {
+    color: #244b38;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.user-info small {
+    color: #788478;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.logout-form {
+    margin: 10px 0 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.logout-button {
+    width: 100%;
+    padding: 12px;
+    background: #fff0f0;
+    color: #a93232;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.logout-button:hover {
+    background: #f9dddd;
+    color: #a93232;
+}
+
+
+/* =========================================
+   INGREDIENT COVERAGE
+   ========================================= */
+
+.coverage-box {
+    margin: 18px 0;
+    padding: 15px;
+    background: #f4f7ef;
+    border: 1px solid #e0e8d9;
+    border-radius: 12px;
+}
+
+.coverage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    color: #244b38;
+    font-size: 14px;
+}
+
+.coverage-header span {
+    font-weight: 700;
+}
+
+.coverage-progress {
+    display: block;
+    width: 100%;
+    height: 8px;
+    border: none;
+    border-radius: 10px;
+    overflow: hidden;
+    appearance: none;
+    background: #dce5d5;
+}
+
+.coverage-progress::-webkit-progress-bar {
+    background: #dce5d5;
+    border-radius: 10px;
+}
+
+.coverage-progress::-webkit-progress-value {
+    background: #68865b;
+    border-radius: 10px;
+}
+
+.coverage-progress::-moz-progress-bar {
+    background: #68865b;
+    border-radius: 10px;
+}
+
+.coverage-description {
+    margin: 10px 0;
+    color: #64745f;
+    font-size: 13px;
+}
+
+.ingredient-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.available-badge,
+.missing-badge {
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.available-badge {
+    background: #dcebd9;
+    color: #32633c;
+}
+
+.missing-badge {
+    background: #fcebd9;
+    color: #995c23;
+}
+
+.available-details summary {
+    color: #32633c;
+}
+
+.missing-details summary {
+    color: #995c23;
+}
+
+.available-details li {
+    color: #32633c;
+}
+
+.missing-details li {
+    color: #995c23;
+}
+
+
+/* =========================================
+   RESPONSIVE NAVIGATION
+   ========================================= */
+
+@media (max-width: 600px) {
+
+    .navbar nav {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .user-menu > summary {
+        padding: 6px 8px;
+        font-size: 12px;
+    }
+
+    .user-dropdown {
+        width: 220px;
+    }
+
+    .user-avatar {
+        width: 26px;
+        height: 26px;
+        font-size: 12px;
+    }
+}
+/* =========================================
+   INGREDIENT TRANSLATION
+   ========================================= */
+
+.translation-info {
+    margin: 12px 0;
+    padding: 14px 16px;
+    background: #f4f7ef;
+    border: 1px solid #dce5d5;
+    border-left: 4px solid #68865b;
+    border-radius: 10px;
+    color: #244b38;
+    font-size: 14px;
+}
+
+.translation-info strong {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.translation-info p {
+    margin: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}

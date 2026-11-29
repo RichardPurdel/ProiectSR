@@ -6,6 +6,7 @@ from flask_login import LoginManager, login_required
 from recommender import recommend_recipes
 from database import init_db
 from auth import auth, load_user
+from translator import translate_ingredients
 
 
 # 1. Initializarea aplicatiei Flask
@@ -46,11 +47,15 @@ def index():
 
     ingredients = ""
 
+    translated_ingredients = ""
+
     recommendations = []
 
     top_n = 5
 
     searched = False
+
+    translation_error = None
 
     if request.method == "POST":
 
@@ -66,19 +71,37 @@ def index():
 
         if ingredients:
 
-            searched = True
+            try:
 
-            recommendations = recommend_recipes(
-                ingredients,
-                top_n
-            )
+                # Traducerea ingredientelor in engleza
+
+                translated_ingredients = translate_ingredients(
+                    ingredients
+                )
+
+            except ValueError as error:
+
+                translation_error = str(error)
+
+            else:
+
+                # Generarea recomandarilor
+
+                recommendations = recommend_recipes(
+                    translated_ingredients,
+                    top_n
+                )
+
+                searched = True
 
     return render_template(
         "index.html",
         ingredients=ingredients,
+        translated_ingredients=translated_ingredients,
         recommendations=recommendations,
         top_n=top_n,
-        searched=searched
+        searched=searched,
+        translation_error=translation_error
     )
 
 
