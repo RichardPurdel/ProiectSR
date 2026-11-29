@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Smart Recipe Recommender</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <a class="logo" href="/">SmartRecipe.</a>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="#search">Find recipes</a>
+        </nav>
+
+    </header>
+
+    <main>
+
+        <!-- Hero section -->
+
+        <section class="hero">
+
+            <span class="eyebrow">
+                YOUR PERSONAL COOKING ASSISTANT
+            </span>
+
+            <h1>Good food starts<br>with what you have.</h1>
+
+            <p>
+                Discover delicious recipes using the
+                ingredients you already have at home.
+            </p>
+
+        </section>
+
+        <!-- Search section -->
+
+        <section class="search-section" id="search">
+
+            <form method="POST">
+
+                <h2>What's in your fridge?</h2>
+
+                <label for="ingredients">
+                    Available ingredients
+                </label>
+
+                <textarea
+                    id="ingredients"
+                    name="ingredients"
+                    placeholder="e.g. potatoes, salt, pepper, rosemary"
+                    required>{{ ingredients }}</textarea>
+
+                <small>
+                    Enter your ingredients separated by commas.
+                </small>
+
+                <label for="top_n">
+                    Number of recommendations
+                </label>
+
+                <select name="top_n" id="top_n">
+
+                    {% for n in [5, 10, 15, 20] %}
+
+                        <option value="{{ n }}"
+                            {% if top_n == n %}selected{% endif %}>
+                            {{ n }} recipes
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+                <button type="submit">
+                    Find my recipes
+                </button>
+
+            </form>
+
+        </section>
+
+        <!-- Recommendation results -->
+
+        {% if searched %}
+
+        <section class="results">
+
+            <div class="results-header">
+
+                <div>
+
+                    <span class="eyebrow">
+                        CONTENT-BASED FILTERING
+                    </span>
+
+                    <h2>Recommended for you</h2>
+
+                    <p>
+                        {{ recommendations|length }}
+                        recipes matching your ingredients.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <!-- No recommendations -->
+
+            {% if not recommendations %}
+
+                <div class="empty-state">
+                    No matching recipes found.
+                    Try adding different ingredients.
+                </div>
+
+            {% endif %}
+
+            <!-- Recipe cards -->
+
+            <div class="recipe-grid">
+
+                {% for recipe in recommendations %}
+
+                    <article class="recipe-card">
+
+                        <div class="recipe-cover">
+
+                            <span class="recipe-icon">
+                                🍽️
+                            </span>
+
+                            <img
+                                class="recipe-image"
+                                src="{{ url_for('static', filename='images/' ~ recipe.image_name ~ '.jpg') }}"
+                                alt="{{ recipe.title }}"
+                                loading="lazy"
+                                onerror="this.remove()">
+
+                            <span class="score">
+                                {{ recipe.score }}% similarity
+                            </span>
+
+                        </div>
+
+                        <div class="recipe-content">
+
+                            <span class="recipe-number">
+                                RECOMMENDATION #{{ loop.index }}
+                            </span>
+
+                            <h3>{{ recipe.title }}</h3>
+
+                            <!-- Similarity score -->
+
+                            <progress
+                                class="progress"
+                                value="{{ recipe.score }}"
+                                max="100"
+                                aria-label="Recipe similarity">
+                            </progress>
+
+                            <!-- Ingredients -->
+
+                            <details>
+
+                                <summary>Ingredients</summary>
+
+                                <ul>
+
+                                    {% for ingredient in recipe.ingredients %}
+
+                                        <li>{{ ingredient }}</li>
+
+                                    {% endfor %}
+
+                                </ul>
+
+                            </details>
+
+                            <!-- Cooking instructions -->
+
+                            <details>
+
+                                <summary>
+                                    Cooking instructions
+                                </summary>
+
+                                <p class="instructions">
+                                    {{ recipe.instructions }}
+                                </p>
+
+                            </details>
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+        {% endif %}
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer>
+
+        <strong>SmartRecipe.</strong>
+
+        <p>Recommendation Systems Project</p>
+
+    </footer>
+
+</body>
+
+</html>
