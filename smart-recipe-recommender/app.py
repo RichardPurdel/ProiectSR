@@ -1,5 +1,7 @@
 import os
+import secrets
 
+from pathlib import Path
 from flask import Flask, render_template, request
 from flask_login import LoginManager, login_required
 
@@ -13,15 +15,39 @@ from translator import translate_ingredients
 
 app = Flask(__name__)
 
-app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+
+# 2. Configurarea automata a cheii secrete
+
+instance_dir = Path(app.instance_path)
+
+instance_dir.mkdir(parents=True, exist_ok=True)
+
+secret_key_file = instance_dir / "secret_key.txt"
+
+if os.environ.get("SECRET_KEY"):
+
+    app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+
+else:
+
+    if not secret_key_file.exists():
+
+        secret_key_file.write_text(
+            secrets.token_hex(32),
+            encoding="utf-8"
+        )
+
+    app.config["SECRET_KEY"] = secret_key_file.read_text(
+        encoding="utf-8"
+    ).strip()
 
 
-# 2. Initializarea bazei de date
+# 3. Initializarea bazei de date
 
 init_db()
 
 
-# 3. Configurarea autentificarii
+# 4. Configurarea autentificarii
 
 login_manager = LoginManager()
 
@@ -34,12 +60,12 @@ login_manager.login_message = None
 login_manager.user_loader(load_user)
 
 
-# 4. Inregistrarea rutelor de autentificare
+# 5. Inregistrarea rutelor de autentificare
 
 app.register_blueprint(auth)
 
 
-# 5. Pagina principala
+# 6. Pagina principala
 
 @app.route("/", methods=["GET", "POST"])
 @login_required
@@ -105,7 +131,7 @@ def index():
     )
 
 
-# 6. Pornirea aplicatiei
+# 7. Pornirea aplicatiei
 
 if __name__ == "__main__":
 

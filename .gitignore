@@ -1,0 +1,9 @@
+smart-recipe-recommender/instance/
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite3
+.env
