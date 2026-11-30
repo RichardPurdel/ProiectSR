@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Your Preferences | SmartRecipe</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='onboarding.css') }}">
+
+</head>
+
+<body class="onboarding-page">
+
+    <main class="onboarding-container">
+
+        <div class="onboarding-brand">
+            SmartRecipe<span>.</span>
+        </div>
+
+        <div class="onboarding-card">
+
+            <header class="onboarding-header">
+
+                <span class="onboarding-welcome">
+                    WELCOME TO SMARTRECIPE
+                </span>
+
+                <h1>Let's get to know your taste!</h1>
+
+                <p>
+                    Tell us a little about yourself so we can
+                    recommend recipes you'll love.
+                </p>
+
+                <span class="onboarding-optional">
+                    This questionnaire is optional.
+                </span>
+
+            </header>
+
+            {% with messages = get_flashed_messages(
+                with_categories=true
+            ) %}
+
+                {% for category, message in messages %}
+
+                    <div class="onboarding-alert {{ category }}">
+                        {{ message }}
+                    </div>
+
+                {% endfor %}
+
+            {% endwith %}
+
+            <form method="POST"
+                  action="{{ url_for('auth.onboarding') }}">
+
+                <!-- DIETARY PREFERENCES -->
+
+                <section class="onboarding-section">
+
+                    <div class="onboarding-section-title">
+
+                        <span class="onboarding-number">1</span>
+
+                        <div>
+
+                            <h2>Dietary preferences</h2>
+
+                            <p>
+                                What type of food do you prefer?
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="onboarding-options">
+
+                        {% for diet in dietary_options %}
+
+                            <label class="onboarding-option">
+
+                                <input
+                                    type="radio"
+                                    name="diet"
+                                    value="{{ diet }}"
+                                    {% if preferences.diet == diet %}
+                                        checked
+                                    {% endif %}
+                                >
+
+                                <span>{{ diet }}</span>
+
+                            </label>
+
+                        {% endfor %}
+
+                    </div>
+
+                    <p class="onboarding-note">
+                        Dietary suggestions are approximate.
+                        Always check the full ingredient list.
+                    </p>
+
+                </section>
+
+
+                <!-- PREFERRED CUISINES -->
+
+                <section class="onboarding-section">
+
+                    <div class="onboarding-section-title">
+
+                        <span class="onboarding-number">2</span>
+
+                        <div>
+
+                            <h2>Favorite cuisines</h2>
+
+                            <p>
+                                Select the cuisines you enjoy.
+                                You can choose multiple options.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="onboarding-options">
+
+                        {% for cuisine in cuisine_options %}
+
+                            <label class="onboarding-option">
+
+                                <input
+                                    type="checkbox"
+                                    name="cuisines"
+                                    value="{{ cuisine }}"
+                                    {% if cuisine in preferences.cuisines %}
+                                        checked
+                                    {% endif %}
+                                >
+
+                                <span>{{ cuisine }}</span>
+
+                            </label>
+
+                        {% endfor %}
+
+                    </div>
+
+                </section>
+
+
+                <!-- PREFERRED INGREDIENTS -->
+
+                <section class="onboarding-section">
+
+                    <div class="onboarding-section-title">
+
+                        <span class="onboarding-number">3</span>
+
+                        <div>
+
+                            <h2>Ingredients you love</h2>
+
+                            <p>
+                                Tell us which ingredients you enjoy.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <label class="onboarding-field-label"
+                           for="preferred-ingredients">
+
+                        Preferred ingredients
+
+                    </label>
+
+                    <input
+                        class="onboarding-input"
+                        id="preferred-ingredients"
+                        type="text"
+                        name="preferred_ingredients"
+                        placeholder="Chicken, potatoes, tomatoes..."
+                        value="{{ preferences.preferred_ingredients | join(', ') }}"
+                    >
+
+                    <p class="onboarding-note">
+                        Separate ingredients with commas.
+                        Please enter ingredients in English.
+                    </p>
+
+                </section>
+
+
+                <!-- EXCLUDED INGREDIENTS -->
+
+                <section class="onboarding-section">
+
+                    <div class="onboarding-section-title">
+
+                        <span class="onboarding-number">4</span>
+
+                        <div>
+
+                            <h2>Ingredients to avoid</h2>
+
+                            <p>
+                                Are there ingredients you would
+                                rather not eat?
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <label class="onboarding-field-label"
+                           for="excluded-ingredients">
+
+                        Excluded ingredients
+
+                    </label>
+
+                    <input
+                        class="onboarding-input"
+                        id="excluded-ingredients"
+                        type="text"
+                        name="excluded_ingredients"
+                        placeholder="Mushrooms, onions, olives..."
+                        value="{{ preferences.excluded_ingredients | join(', ') }}"
+                    >
+
+                    <p class="onboarding-note">
+                        Separate ingredients with commas.
+                        Please enter ingredients in English.
+                    </p>
+
+                </section>
+
+
+                <!-- COOKING EXPERIENCE -->
+
+                <section class="onboarding-section">
+
+                    <div class="onboarding-section-title">
+
+                        <span class="onboarding-number">5</span>
+
+                        <div>
+
+                            <h2>Cooking experience</h2>
+
+                            <p>
+                                How comfortable are you in the kitchen?
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="onboarding-experience">
+
+                        {% for experience in experience_options %}
+
+                            <label class="onboarding-option">
+
+                                <input
+                                    type="radio"
+                                    name="experience"
+                                    value="{{ experience }}"
+                                    {% if preferences.experience == experience %}
+                                        checked
+                                    {% endif %}
+                                >
+
+                                <span>
+
+                                    <strong>{{ experience }}</strong>
+
+                                    {% if experience == "Beginner" %}
+
+                                        <small>
+                                            Simple and easy recipes
+                                        </small>
+
+                                    {% elif experience == "Intermediate" %}
+
+                                        <small>
+                                            A little more challenging
+                                        </small>
+
+                                    {% elif experience == "Advanced" %}
+
+                                        <small>
+                                            More complex cooking techniques
+                                        </small>
+
+                                    {% else %}
+
+                                        <small>
+                                            Show me all types of recipes
+                                        </small>
+
+                                    {% endif %}
+
+                                </span>
+
+                            </label>
+
+                        {% endfor %}
+
+                    </div>
+
+                </section>
+
+
+                <!-- AVAILABLE TIME -->
+
+                <section class="onboarding-section">
+
+                    <div class="onboarding-section-title">
+
+                        <span class="onboarding-number">6</span>
+
+                        <div>
+
+                            <h2>Available cooking time</h2>
+
+                            <p>
+                                How much time do you usually
+                                have to prepare a meal?
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="onboarding-options">
+
+                        {% for time in time_options %}
+
+                            <label class="onboarding-option">
+
+                                <input
+                                    type="radio"
+                                    name="max_time"
+                                    value="{{ time }}"
+                                    {% if preferences.max_time == time %}
+                                        checked
+                                    {% endif %}
+                                >
+
+                                <span>
+
+                                    {% if time == "any" %}
+
+                                        No time limit
+
+                                    {% elif time == "60" %}
+
+                                        Up to 1 hour
+
+                                    {% elif time == "120" %}
+
+                                        Up to 2 hours
+
+                                    {% else %}
+
+                                        Up to {{ time }} minutes
+
+                                    {% endif %}
+
+                                </span>
+
+                            </label>
+
+                        {% endfor %}
+
+                    </div>
+
+                </section>
+
+
+                <!-- FORM ACTIONS -->
+
+                <div class="onboarding-actions">
+
+                    <button
+                        type="submit"
+                        name="action"
+                        value="save"
+                        class="onboarding-save">
+
+                        Save preferences &amp; continue
+
+                    </button>
+
+                    <button
+                        type="submit"
+                        name="action"
+                        value="skip"
+                        class="onboarding-skip"
+                        formnovalidate>
+
+                        Skip for now
+
+                    </button>
+
+                    <p>
+                        You can discover recipes even without
+                        completing this questionnaire.
+                    </p>
+
+                </div>
+
+            </form>
+
+        </div>
+
+        <footer class="onboarding-footer">
+
+            SmartRecipe — Discover. Cook. Enjoy.
+
+        </footer>
+
+    </main>
+
+</body>
+
+</html>
