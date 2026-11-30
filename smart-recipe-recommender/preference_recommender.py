@@ -25,7 +25,10 @@ MEAT = (
     "turkey", "duck", "bacon", "ham",
     "sausage", "veal", "venison",
     "salami", "pepperoni", "gelatin",
-    "lard", "meat", "prosciutto"
+    "lard", "meat", "prosciutto",
+    "pancetta", "chorizo", "mutton",
+    "chicken broth", "beef broth",
+    "chicken stock", "beef stock"
 )
 
 SEAFOOD = (
@@ -34,7 +37,9 @@ SEAFOOD = (
     "anchovy", "anchovies", "sardines",
     "mussels", "clams", "oyster",
     "scallops", "squid", "octopus",
-    "halibut", "tilapia", "mackerel"
+    "halibut", "tilapia", "mackerel",
+    "fish sauce", "prawns", "herring",
+    "sea bass", "oyster sauce"
 )
 
 DAIRY = (
@@ -42,7 +47,8 @@ DAIRY = (
     "yogurt", "yoghurt", "mozzarella",
     "parmesan", "cheddar", "ricotta",
     "mascarpone", "whey", "ghee",
-    "feta", "buttermilk"
+    "feta", "buttermilk", "sour cream",
+    "cream cheese", "condensed milk"
 )
 
 ANIMAL_PRODUCTS = (
@@ -57,56 +63,194 @@ ANIMAL_PRODUCTS = (
 CUISINE_KEYWORDS = {
 
     "Italian": (
-        "italian", "pasta", "risotto",
-        "pizza", "lasagna", "gnocchi",
-        "bruschetta", "pesto", "tiramisu"
+        "italian",
+        "pasta",
+        "risotto",
+        "pizza",
+        "lasagna",
+        "lasagne",
+        "gnocchi",
+        "bruschetta",
+        "pesto",
+        "tiramisu",
+        "spaghetti",
+        "ravioli",
+        "fettuccine",
+        "linguine",
+        "carbonara",
+        "bolognese",
+        "focaccia",
+        "caprese",
+        "minestrone",
+        "panna cotta"
     ),
 
     "Romanian": (
-        "romanian", "sarmale", "mamaliga",
-        "mici", "ciorba", "cozonac",
-        "papanasi", "zacusca"
+        "romanian",
+        "sarmale",
+        "mamaliga",
+        "mămăligă",
+        "mici",
+        "mititei",
+        "ciorba",
+        "ciorbă",
+        "cozonac",
+        "papanasi",
+        "papanași",
+        "zacusca",
+        "zacuscă",
+        "polenta",
+        "cabbage rolls",
+        "stuffed cabbage",
+        "stuffed peppers",
+        "stuffed bell peppers",
+        "sour soup",
+        "tripe soup",
+        "bean soup",
+        "meatball soup",
+        "pork stew",
+        "eggplant spread",
+        "eggplant salad",
+        "sweet cheese dumplings",
+        "sweet walnut bread",
+        "stuffed vine leaves",
+        "stuffed grape leaves",
+        "sour cabbage",
+        "sauerkraut rolls",
+        "plum dumplings",
+        "cheese dumplings",
+        "white bean spread"
     ),
 
     "French": (
-        "french", "quiche", "ratatouille",
-        "croissant", "souffle", "crepe",
-        "gratin", "bouillabaisse"
+        "french",
+        "quiche",
+        "ratatouille",
+        "croissant",
+        "souffle",
+        "soufflé",
+        "crepe",
+        "crêpe",
+        "gratin",
+        "bouillabaisse",
+        "coq au vin",
+        "beef bourguignon",
+        "creme brulee",
+        "crème brûlée",
+        "madeleine",
+        "brioche",
+        "baguette",
+        "tarte tatin",
+        "french onion soup"
     ),
 
     "Asian": (
-        "asian", "chinese", "japanese",
-        "korean", "thai", "vietnamese",
-        "soy sauce", "miso", "tofu",
-        "sushi", "ramen", "teriyaki",
-        "wok", "kimchi"
+        "asian",
+        "chinese",
+        "japanese",
+        "korean",
+        "thai",
+        "vietnamese",
+        "soy sauce",
+        "miso",
+        "tofu",
+        "sushi",
+        "ramen",
+        "teriyaki",
+        "wok",
+        "kimchi",
+        "fried rice",
+        "stir fry",
+        "stir-fry",
+        "rice noodles",
+        "spring rolls",
+        "pad thai",
+        "tempura",
+        "udon",
+        "soba",
+        "bok choy",
+        "hoisin sauce",
+        "sesame oil"
     ),
 
     "Mexican": (
-        "mexican", "taco", "tortilla",
-        "burrito", "enchilada",
-        "quesadilla", "guacamole",
-        "salsa", "chipotle"
+        "mexican",
+        "taco",
+        "tortilla",
+        "burrito",
+        "enchilada",
+        "quesadilla",
+        "guacamole",
+        "salsa",
+        "chipotle",
+        "nachos",
+        "fajita",
+        "tamale",
+        "chilaquiles",
+        "tostada",
+        "poblano",
+        "jalapeno",
+        "jalapeño"
     ),
 
     "Mediterranean": (
-        "mediterranean", "greek",
-        "hummus", "tzatziki", "falafel",
-        "couscous", "tabbouleh",
-        "feta", "tahini"
+        "mediterranean",
+        "greek",
+        "hummus",
+        "tzatziki",
+        "falafel",
+        "couscous",
+        "tabbouleh",
+        "feta",
+        "tahini",
+        "moussaka",
+        "souvlaki",
+        "baba ganoush",
+        "shakshuka",
+        "greek salad",
+        "kalamata olives",
+        "pita bread"
     ),
 
     "Indian": (
-        "indian", "curry", "garam masala",
-        "tandoori", "biryani", "naan",
-        "tikka", "chutney", "samosa"
+        "indian",
+        "curry",
+        "garam masala",
+        "tandoori",
+        "biryani",
+        "naan",
+        "tikka",
+        "chutney",
+        "samosa",
+        "paneer",
+        "dal",
+        "dhal",
+        "vindaloo",
+        "korma",
+        "masala",
+        "chapati",
+        "raita"
     ),
 
     "American": (
-        "american", "burger", "barbecue",
-        "brownie", "pancake", "cornbread",
-        "mac and cheese", "hot dog",
-        "buffalo wings"
+        "american",
+        "burger",
+        "barbecue",
+        "brownie",
+        "pancake",
+        "cornbread",
+        "mac and cheese",
+        "hot dog",
+        "buffalo wings",
+        "cheeseburger",
+        "fried chicken",
+        "apple pie",
+        "pumpkin pie",
+        "meatloaf",
+        "coleslaw",
+        "pulled pork",
+        "chocolate chip cookies",
+        "sloppy joe"
     )
 }
 
@@ -117,9 +261,15 @@ CUISINE_KEYWORDS = {
 
 def contains_keyword(text, keyword):
 
+    keyword = keyword.strip().lower()
+
+    if not keyword:
+
+        return False
+
     pattern = (
         r"\b"
-        + re.escape(keyword.lower())
+        + re.escape(keyword)
         + r"(?:s|es)?\b"
     )
 
@@ -143,6 +293,7 @@ def contains_any(text, keywords):
 def matches_diet(ingredients, diet):
 
     if diet == "No preference":
+
         return True
 
     if diet == "Vegetarian":
@@ -201,6 +352,7 @@ def calculate_cuisine_score(
 ):
 
     if not preferred_cuisines:
+
         return None
 
     scores = []
@@ -213,14 +365,31 @@ def calculate_cuisine_score(
         )
 
         matches = sum(
+
             contains_keyword(
                 recipe_text,
                 keyword
             )
+
             for keyword in keywords
+
         )
 
-        score = min(matches / 3, 1.0)
+        if matches == 0:
+
+            score = 0.0
+
+        elif matches == 1:
+
+            score = 0.7
+
+        elif matches == 2:
+
+            score = 0.9
+
+        else:
+
+            score = 1.0
 
         scores.append(score)
 
@@ -240,11 +409,17 @@ def estimate_difficulty(
         instructions.split()
     )
 
-    if ingredient_count <= 8 and word_count <= 150:
+    if (
+        ingredient_count <= 8
+        and word_count <= 150
+    ):
 
         return "Beginner"
 
-    if ingredient_count <= 15 and word_count <= 350:
+    if (
+        ingredient_count <= 15
+        and word_count <= 350
+    ):
 
         return "Intermediate"
 
@@ -265,9 +440,13 @@ def calculate_experience_score(
         return None
 
     levels = {
+
         "Beginner": 1,
+
         "Intermediate": 2,
+
         "Advanced": 3
+
     }
 
     recipe_level = levels[
@@ -314,7 +493,7 @@ def calculate_ingredient_scores(
 
 
 # =========================================
-# CHECK IF USER HAS PREFERENCES
+# CHECK IF USER HAS ACTIVE PREFERENCES
 # =========================================
 
 def has_active_preferences(user_id):
@@ -394,8 +573,11 @@ def recommend_preference_recipes(
     )
 
     effective_max_time = get_effective_max_time(
+
         preferences["max_time"],
+
         max_time
+
     )
 
     ingredient_scores = calculate_ingredient_scores(
@@ -419,8 +601,11 @@ def recommend_preference_recipes(
         # =================================
 
         if not matches_time(
+
             recipe_id,
+
             effective_max_time
+
         ):
 
             continue
@@ -446,8 +631,11 @@ def recommend_preference_recipes(
         # =================================
 
         if not matches_diet(
+
             ingredients,
+
             preferences["diet"]
+
         ):
 
             continue
@@ -457,14 +645,17 @@ def recommend_preference_recipes(
         # =================================
 
         if not matches_excluded_ingredients(
+
             ingredients,
+
             preferences["excluded_ingredients"]
+
         ):
 
             continue
 
         # =================================
-        # DIFFICULTY
+        # ESTIMATE DIFFICULTY
         # =================================
 
         ingredient_data = row[
@@ -472,8 +663,11 @@ def recommend_preference_recipes(
         ]
 
         if isinstance(
+
             ingredient_data,
+
             (list, tuple, np.ndarray)
+
         ):
 
             ingredient_count = len(
@@ -487,8 +681,11 @@ def recommend_preference_recipes(
             )
 
         difficulty = estimate_difficulty(
+
             ingredient_count,
+
             instructions
+
         )
 
         # =================================
@@ -497,35 +694,56 @@ def recommend_preference_recipes(
 
         weighted_scores = []
 
+        # Ingredient similarity - 50%
+
         if ingredient_scores is not None:
 
             weighted_scores.append((
+
                 float(ingredient_scores[position]),
+
                 0.50
+
             ))
 
+        # Cuisine matching - 30%
+
         cuisine_score = calculate_cuisine_score(
+
             recipe_text,
+
             preferences["cuisines"]
+
         )
 
         if cuisine_score is not None:
 
             weighted_scores.append((
+
                 cuisine_score,
+
                 0.30
+
             ))
 
+        # Cooking experience - 20%
+
         experience_score = calculate_experience_score(
+
             difficulty,
+
             preferences["experience"]
+
         )
 
         if experience_score is not None:
 
             weighted_scores.append((
+
                 experience_score,
+
                 0.20
+
             ))
 
         # =================================
@@ -535,14 +753,27 @@ def recommend_preference_recipes(
         if weighted_scores:
 
             total_weight = sum(
+
                 weight
+
                 for _, weight in weighted_scores
+
             )
 
             final_score = sum(
+
                 score * weight
+
                 for score, weight in weighted_scores
+
             ) / total_weight
+
+            # Avoid recommending recipes that
+            # match none of the ranking criteria.
+
+            if final_score <= 0:
+
+                continue
 
         else:
 
@@ -566,10 +797,15 @@ def recommend_preference_recipes(
     # =====================================
 
     candidates.sort(
+
         key=lambda item: (
+
             -item["score"],
+
             item["recipe_id"]
+
         )
+
     )
 
     recommendations = []
@@ -585,8 +821,11 @@ def recommend_preference_recipes(
             continue
 
         recipe["score"] = round(
+
             candidate["score"] * 100,
+
             2
+
         )
 
         recipe["difficulty"] = candidate[
