@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>My Ratings | SmartRecipe</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    <header class="navbar">
+
+        <a class="logo" href="{{ url_for('index') }}">
+            SmartRecipe.
+        </a>
+
+        <nav>
+
+            <a href="{{ url_for('index') }}">Home</a>
+
+            <a href="{{ url_for('index') }}#search">
+                Find recipes
+            </a>
+
+            {% if current_user.is_authenticated %}
+
+            <details class="user-menu">
+
+                <summary>
+
+                    <span class="user-avatar">
+                        {{ current_user.username[0]|upper }}
+                    </span>
+
+                    <span>{{ current_user.username }}</span>
+
+                    <span class="menu-arrow">▾</span>
+
+                </summary>
+
+                <div class="user-dropdown">
+
+                    <div class="user-info">
+
+                        <strong>
+                            {{ current_user.username }}
+                        </strong>
+
+                        <small>
+                            {{ current_user.email }}
+                        </small>
+
+                    </div>
+
+                    <a class="dropdown-link"
+                       href="{{ url_for('my_ratings') }}">
+                        My Ratings
+                    </a>
+
+                    <form method="POST"
+                          action="{{ url_for('auth.logout') }}"
+                          class="logout-form">
+
+                        <button type="submit"
+                                class="logout-button">
+                            Logout
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </details>
+
+            {% endif %}
+
+        </nav>
+
+    </header>
+
+
+    <main class="my-ratings-page">
+
+        <!-- Page header -->
+
+        <section class="account-page-header">
+
+            <span class="eyebrow">
+                YOUR PERSONAL COOKBOOK
+            </span>
+
+            <h1>My Ratings</h1>
+
+            <p>
+                Discover the recipes you have rated
+                and manage your feedback.
+            </p>
+
+            <div class="account-stat">
+
+                <strong id="total-ratings">
+                    {{ total_ratings }}
+                </strong>
+
+                <span>Rated recipes</span>
+
+            </div>
+
+        </section>
+
+
+        <!-- Rated recipes -->
+
+        <section class="results">
+
+            <div class="results-header">
+
+                <div>
+
+                    <span class="eyebrow">
+                        YOUR RECIPE COLLECTION
+                    </span>
+
+                    <h2>Previously rated recipes</h2>
+
+                    <p>
+                        View, update or remove your ratings.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Empty state -->
+
+            <div class="empty-state"
+                 id="ratings-empty-state"
+                 {% if recipes %}hidden{% endif %}>
+
+                <span class="empty-state-icon">☆</span>
+
+                <h3>No rated recipes yet</h3>
+
+                <p>
+                    Explore our recipes and rate your favorites.
+                    Your rated recipes will appear here.
+                </p>
+
+                <a class="account-action-button"
+                   href="{{ url_for('index') }}#search">
+
+                    Discover recipes
+
+                </a>
+
+            </div>
+
+
+            <!-- Recipe cards -->
+
+            <div class="recipe-grid" id="rated-recipes-grid">
+
+                {% for recipe in recipes %}
+
+                <article class="recipe-card"
+                         data-recipe-id="{{ recipe.id }}">
+
+                    <!-- Recipe image -->
+
+                    <div class="recipe-cover">
+
+                        <span class="recipe-icon">🍽️</span>
+
+                        <img class="recipe-image"
+                             src="{{ url_for(
+                                 'static',
+                                 filename='images/' ~
+                                 recipe.image_name ~ '.jpg'
+                             ) }}"
+                             alt="{{ recipe.title }}"
+                             loading="lazy"
+                             onerror="this.remove()">
+
+                        <span class="score">
+                            ★ {{ recipe.user_rating }}/5
+                        </span>
+
+                    </div>
+
+
+                    <div class="recipe-content">
+
+                        <span class="recipe-number">
+                            RATED RECIPE
+                        </span>
+
+                        <h3>{{ recipe.title }}</h3>
+
+                        <p class="rated-date">
+
+                            Rated on:
+                            {{ recipe.rated_at[:10] }}
+
+                        </p>
+
+
+                        <!-- Ingredients -->
+
+                        <details>
+
+                            <summary>All ingredients</summary>
+
+                            <ul>
+
+                                {% for ingredient in recipe.ingredients %}
+
+                                <li>{{ ingredient }}</li>
+
+                                {% endfor %}
+
+                            </ul>
+
+                        </details>
+
+
+                        <!-- Cooking instructions -->
+
+                        <details>
+
+                            <summary>
+                                Cooking instructions
+                            </summary>
+
+                            <p class="instructions">
+                                {{ recipe.instructions }}
+                            </p>
+
+                        </details>
+
+
+                        <!-- Rating section -->
+
+                        <section class="rating-box"
+                                 data-rating-url="{{ url_for(
+                                     'rate_recipe',
+                                     recipe_id=recipe.id
+                                 ) }}">
+
+                            <h4>Your rating</h4>
+
+                            <div class="rating-stars"
+                                 role="group"
+                                 aria-label="Rate {{ recipe.title }}">
+
+                                {% for star in range(1, 6) %}
+
+                                <button
+                                    type="button"
+                                    class="rating-star{% if star <= recipe.user_rating %} active{% endif %}"
+                                    data-rating="{{ star }}"
+                                    aria-label="Rate {{ star }} out of 5"
+                                    aria-pressed="{{ 'true' if star == recipe.user_rating else 'false' }}">
+
+                                    ★
+
+                                </button>
+
+                                {% endfor %}
+
+                            </div>
+
+
+                            <p class="personal-rating">
+
+                                Your rating:
+                                {{ recipe.user_rating }}/5
+
+                            </p>
+
+
+                            <p class="average-rating">
+
+                                {% if recipe.rating_count %}
+
+                                    Average rating:
+                                    {{ recipe.average_rating }}/5
+                                    ({{ recipe.rating_count }} ratings)
+
+                                {% else %}
+
+                                    No ratings yet
+
+                                {% endif %}
+
+                            </p>
+
+
+                            <button type="button"
+                                    class="remove-rating">
+
+                                Remove rating
+
+                            </button>
+
+
+                            <p class="rating-message"
+                               role="status">
+                            </p>
+
+                        </section>
+
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <footer>
+
+        <strong>SmartRecipe.</strong>
+
+        <p>Recommendation Systems Project</p>
+
+    </footer>
+
+
+    <script src="{{ url_for('static', filename='ratings.js') }}"
+            defer>
+    </script>
+
+</body>
+
+</html>

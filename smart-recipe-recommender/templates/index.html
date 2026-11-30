@@ -58,7 +58,10 @@
                             </small>
 
                         </div>
-
+                        <a class="dropdown-link"
+                            href="{{ url_for('my_ratings') }}">
+                                My Ratings
+                        </a>
                         <form method="POST"
                               action="{{ url_for('auth.logout') }}"
                               class="logout-form">
@@ -394,6 +397,90 @@
 
                             </details>
 
+                            <!-- Recipe ratings -->
+
+                            <section
+                                class="rating-box"
+                                data-rating-url="{{ url_for('rate_recipe', recipe_id=recipe.id) }}">
+
+                                <h4>Rate this recipe</h4>
+
+                                <!-- Rating stars -->
+
+                                <div class="rating-stars"
+                                     role="group"
+                                     aria-label="Rate {{ recipe.title }}">
+
+                                    {% for star in range(1, 6) %}
+
+                                        <button
+                                            type="button"
+                                            class="rating-star{% if star <= (recipe.user_rating or 0) %} active{% endif %}"
+                                            data-rating="{{ star }}"
+                                            aria-label="Rate {{ star }} out of 5"
+                                            aria-pressed="{{ 'true' if star == recipe.user_rating else 'false' }}">
+
+                                            ★
+
+                                        </button>
+
+                                    {% endfor %}
+
+                                </div>
+
+                                <!-- Personal rating -->
+
+                                <p class="personal-rating">
+
+                                    {% if recipe.user_rating %}
+
+                                        Your rating: {{ recipe.user_rating }}/5
+
+                                    {% else %}
+
+                                        Select your rating
+
+                                    {% endif %}
+
+                                </p>
+
+                                <!-- Average rating -->
+
+                                <p class="average-rating">
+
+                                    {% if recipe.rating_count %}
+
+                                        Average rating:
+                                        {{ recipe.average_rating }}/5
+                                        ({{ recipe.rating_count }} ratings)
+
+                                    {% else %}
+
+                                        No ratings yet
+
+                                    {% endif %}
+
+                                </p>
+
+                                <!-- Remove rating -->
+
+                                <button
+                                    type="button"
+                                    class="remove-rating"
+                                    {% if not recipe.user_rating %}hidden{% endif %}>
+
+                                    Remove rating
+
+                                </button>
+
+                                <!-- Rating status message -->
+
+                                <p class="rating-message"
+                                   role="status">
+                                </p>
+
+                            </section>
+
                         </div>
 
                     </article>
@@ -417,6 +504,12 @@
         <p>Recommendation Systems Project</p>
 
     </footer>
+
+    <!-- Rating JavaScript -->
+
+    <script src="{{ url_for('static', filename='ratings.js') }}"
+            defer>
+    </script>
 
 </body>
 

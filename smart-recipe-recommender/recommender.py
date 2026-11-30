@@ -333,6 +333,27 @@ def recommend_recipes(user_ingredients, top_n=10):
 
     return recommendations
 
+def get_recipe_by_id(recipe_id):
+
+    recipe_rows = df[df["ID"] == recipe_id]
+
+    if recipe_rows.empty:
+        return None
+
+    recipe = recipe_rows.iloc[0]
+
+    return {
+        "id": int(recipe["ID"]),
+        "title": recipe["Title"],
+        "ingredients": parse_ingredients(
+            recipe["Ingredients"]
+        ),
+        "cleaned_ingredients": parse_ingredients(
+            recipe["Cleaned_Ingredients"]
+        ),
+        "instructions": recipe["Instructions"],
+        "image_name": recipe["Image_Name"]
+    }
 
 # 12. Testarea algoritmului
 
