@@ -35,13 +35,8 @@ from preferences import (
     skip_onboarding
 )
 
-
 auth = Blueprint("auth", __name__)
 
-
-# =========================================
-# USER MODEL
-# =========================================
 
 class User(UserMixin):
 
@@ -51,10 +46,6 @@ class User(UserMixin):
         self.username = username
         self.email = email
 
-
-# =========================================
-# LOAD USER
-# =========================================
 
 def load_user(user_id):
 
@@ -82,10 +73,6 @@ def load_user(user_id):
         connection.close()
 
 
-# =========================================
-# REDIRECT AFTER LOGIN
-# =========================================
-
 def redirect_after_login(user_id):
 
     if not has_completed_onboarding(user_id):
@@ -97,18 +84,12 @@ def redirect_after_login(user_id):
     return redirect(url_for("index"))
 
 
-# =========================================
-# REGISTER
-# =========================================
-
 @auth.route("/register", methods=["GET", "POST"])
 def register():
 
     if current_user.is_authenticated:
 
-        return redirect_after_login(
-            current_user.id
-        )
+        return redirect_after_login(current_user.id)
 
     if request.method == "POST":
 
@@ -130,10 +111,7 @@ def register():
 
         if not username or not email or not password:
 
-            flash(
-                "Please complete all fields.",
-                "error"
-            )
+            flash("Please complete all fields.", "error")
 
         elif len(username) < 3 or len(username) > 50:
 
@@ -158,10 +136,7 @@ def register():
 
         elif password != confirm_password:
 
-            flash(
-                "Passwords do not match.",
-                "error"
-            )
+            flash("Passwords do not match.", "error")
 
         else:
 
@@ -193,9 +168,7 @@ def register():
                     "success"
                 )
 
-                return redirect(
-                    url_for("auth.login")
-                )
+                return redirect(url_for("auth.login"))
 
             except sqlite3.IntegrityError:
 
@@ -213,18 +186,12 @@ def register():
     return render_template("register.html")
 
 
-# =========================================
-# LOGIN
-# =========================================
-
 @auth.route("/login", methods=["GET", "POST"])
 def login():
 
     if current_user.is_authenticated:
 
-        return redirect_after_login(
-            current_user.id
-        )
+        return redirect_after_login(current_user.id)
 
     if request.method == "POST":
 
@@ -274,10 +241,6 @@ def login():
     return render_template("login.html")
 
 
-# =========================================
-# ONBOARDING QUESTIONNAIRE
-# =========================================
-
 @auth.route("/onboarding", methods=["GET", "POST"])
 @login_required
 def onboarding():
@@ -286,38 +249,27 @@ def onboarding():
 
     if has_completed_onboarding(user_id):
 
-        return redirect(url_for("index"))
+        return redirect(url_for("for_you"))
 
     preferences = get_user_preferences(user_id)
 
     if request.method == "POST":
 
-        action = request.form.get(
-            "action", "save"
-        )
-
-        # Skip questionnaire
+        action = request.form.get("action", "save")
 
         if action == "skip":
 
             skip_onboarding(user_id)
 
-            flash(
-                "You can start discovering recipes!",
-                "success"
+            return redirect(
+                url_for("for_you", algorithm="hybrid")
             )
-
-            return redirect(url_for("index"))
-
-        # Read questionnaire answers
 
         diet = request.form.get(
             "diet", "No preference"
         )
 
-        cuisines = request.form.getlist(
-            "cuisines"
-        )
+        cuisines = request.form.getlist("cuisines")
 
         preferred_ingredients = request.form.get(
             "preferred_ingredients", ""
@@ -334,8 +286,6 @@ def onboarding():
         max_time = request.form.get(
             "max_time", "any"
         )
-
-        # Preserve submitted answers if validation fails
 
         preferences.update({
             "diet": diet,
@@ -360,12 +310,9 @@ def onboarding():
                 max_time=max_time
             )
 
-            flash(
-                "Your preferences have been saved successfully!",
-                "success"
+            return redirect(
+                url_for("for_you", algorithm="preference")
             )
-
-            return redirect(url_for("index"))
 
         except ValueError as error:
 
@@ -380,10 +327,6 @@ def onboarding():
         time_options=TIME_OPTIONS
     )
 
-
-# =========================================
-# LOGOUT
-# =========================================
 
 @auth.route("/logout", methods=["POST"])
 @login_required

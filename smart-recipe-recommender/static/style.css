@@ -2597,3 +2597,141 @@ footer p {
     }
 
 }
+/* =========================================
+   SAVED USER PREFERENCES
+========================================= */
+
+.saved-preferences {
+    background: #ffffff;
+    border: 1px solid #dce8df;
+    border-radius: 22px;
+    padding: 28px;
+    margin-bottom: 30px;
+    box-shadow: 0 8px 25px rgba(34, 80, 48, 0.06);
+}
+
+.saved-preferences-header {
+    margin-bottom: 22px;
+}
+
+.saved-preferences-header h2 {
+    color: #234b35;
+    font-size: 25px;
+    margin: 8px 0;
+}
+
+.saved-preferences-header p {
+    color: #65756a;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.preference-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(210px, 1fr)
+    );
+    gap: 14px;
+}
+
+.preference-summary-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #f3f8f4;
+    border: 1px solid #e0ebe2;
+    border-radius: 14px;
+    padding: 16px;
+    min-width: 0;
+}
+
+.preference-summary-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    background: #e2efe5;
+    color: #34794c;
+    border-radius: 12px;
+    font-size: 21px;
+}
+
+.preference-summary-item div {
+    min-width: 0;
+}
+
+.preference-summary-item small {
+    display: block;
+    font-size: 12px;
+    color: #65756a;
+    margin-bottom: 5px;
+}
+
+.preference-summary-item strong {
+    display: block;
+    color: #254c35;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.preference-disclaimer {
+    color: #68766d;
+    font-size: 12px;
+    line-height: 1.7;
+    margin-top: 20px;
+}
+
+.recipe-difficulty {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0;
+    font-size: 13px;
+    color: #65756a;
+}
+
+.recipe-difficulty strong {
+    color: #34794c;
+    background: #edf6ef;
+    border-radius: 20px;
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.technical-recipe-info ul {
+    padding-left: 20px;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.method-grid {
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(180px, 1fr)
+    );
+}
+
+@media (max-width: 600px) {
+
+    .saved-preferences {
+        padding: 20px;
+    }
+
+    .preference-summary-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .saved-preferences-header h2 {
+        font-size: 21px;
+    }
+
+    .method-grid {
+        grid-template-columns: 1fr;
+    }
+
+}

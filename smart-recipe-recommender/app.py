@@ -71,6 +71,18 @@ from hybrid_recommender import (
     recommend_random_recipes
 )
 
+from preferences import get_user_preferences
+
+from preference_recommender import (
+    recommend_preference_recipes,
+    has_active_preferences,
+    matches_diet,
+    matches_excluded_ingredients,
+    get_effective_max_time
+)
+
+from recommender import matches_time
+
 
 # =========================================
 # FLASK APPLICATION
@@ -168,6 +180,58 @@ def add_user_recipe_information(recipe):
 
 
 # =========================================
+# FILTER RECIPES USING USER PREFERENCES
+# =========================================
+
+def filter_recipes_by_preferences(
+    recipes,
+    preferences,
+    max_time=None
+):
+
+    filtered_recipes = []
+
+    effective_max_time = get_effective_max_time(
+        preferences["max_time"],
+        max_time
+    )
+
+    for recipe in recipes:
+
+        ingredients = str(
+            recipe.get(
+                "cleaned_ingredients",
+                recipe.get("ingredients", [])
+            )
+        ).lower()
+
+        if not matches_diet(
+            ingredients,
+            preferences["diet"]
+        ):
+
+            continue
+
+        if not matches_excluded_ingredients(
+            ingredients,
+            preferences["excluded_ingredients"]
+        ):
+
+            continue
+
+        if not matches_time(
+            recipe["id"],
+            effective_max_time
+        ):
+
+            continue
+
+        filtered_recipes.append(recipe)
+
+    return filtered_recipes
+
+
+# =========================================
 # HOME PAGE
 # =========================================
 
@@ -181,6 +245,7 @@ def index():
     )
 
     if max_time not in (15, 30, 60, 120):
+
         max_time = None
 
     ingredients = ""
@@ -223,6 +288,7 @@ def index():
             )
 
             if previous_search is None:
+
                 abort(404)
 
             ingredients = previous_search[
@@ -289,12 +355,53 @@ def index():
 @login_required
 def for_you():
 
+    user_id = current_user.id
+
+    preferences = get_user_preferences(user_id)
+
+    active_preferences = has_active_preferences(
+        user_id
+    )
+
+    user_ratings = get_user_ratings(user_id)
+
+    user_favorites = get_user_favorites(user_id)
+
+    new_user = (
+        not user_ratings
+        and not user_favorites
+    )
+
+    interacted_ids = {
+
+        item["recipe_id"]
+
+        for item in user_ratings
+
+    } | {
+
+        item["recipe_id"]
+
+        for item in user_favorites
+
+    }
+
+    # =====================================
+    # AVAILABLE RECOMMENDATION METHODS
+    # =====================================
+
     methods = {
 
         "hybrid": (
             "Just for you",
             "Hybrid Filtering",
             "A mix of recommendations based on your taste."
+        ),
+
+        "preference": (
+            "Based on your preferences",
+            "Preference-Based",
+            "Recipes matching your selected preferences."
         ),
 
         "content": (
@@ -329,6 +436,7 @@ def for_you():
     )
 
     if algorithm not in methods:
+
         algorithm = "hybrid"
 
     top_n = request.args.get(
@@ -345,23 +453,33 @@ def for_you():
     )
 
     if max_time not in (15, 30, 60, 120):
+
         max_time = None
 
     show_technical = (
         request.args.get("show_technical") == "1"
     )
 
-    new_user = (
+    effective_max_time = max_time
 
-        not get_user_ratings(current_user.id)
+    if active_preferences:
 
-        and not get_user_favorites(current_user.id)
-
-    )
+        effective_max_time = get_effective_max_time(
+            preferences["max_time"],
+            max_time
+        )
 
     kwargs = dict(
         top_n=top_n,
-        max_time=max_time
+        max_time=effective_max_time
+    )
+
+    # Retrieve additional candidates when
+    # dietary filters must be applied.
+
+    candidate_kwargs = dict(
+        top_n=100 if active_preferences else top_n,
+        max_time=effective_max_time
     )
 
     functions = {
@@ -380,17 +498,64 @@ def for_you():
 
     results_title = methods[algorithm][0]
 
+    recipes = []
 
     # =====================================
-    # GENERATE RECOMMENDATIONS
+    # COLD START - PREFERENCE BASED
     # =====================================
 
-    if algorithm == "popularity" or (
-        new_user and algorithm == "hybrid"
+    if algorithm == "preference" or (
+        new_user
+        and algorithm == "hybrid"
+        and active_preferences
+    ):
+
+        if active_preferences:
+
+            recipes = recommend_preference_recipes(
+
+                user_id=user_id,
+
+                excluded_ids=interacted_ids,
+
+                **kwargs
+
+            )
+
+            results_title = (
+                "Recipes matching your preferences"
+            )
+
+            if new_user:
+
+                fallback_message = (
+                    "Your recommendations are based on "
+                    "the preferences you selected during "
+                    "your first login. Rate and save recipes "
+                    "to make future recommendations even "
+                    "more personalized."
+                )
+
+        else:
+
+            fallback_message = (
+                "You have not selected any active "
+                "preferences. Explore community favorites "
+                "while we learn more about your taste."
+            )
+
+    # =====================================
+    # COLD START - POPULARITY BASED
+    # =====================================
+
+    elif algorithm == "popularity" or (
+        new_user
+        and algorithm == "hybrid"
+        and not active_preferences
     ):
 
         recipes = recommend_popular_recipes(
-            **kwargs
+            **candidate_kwargs
         )
 
         results_title = "Popular recipes"
@@ -399,54 +564,120 @@ def for_you():
 
             fallback_message = (
                 "We're still getting to know your taste. "
-                "Rate or save recipes to personalize "
-                "your recommendations."
+                "These recommendations are based on "
+                "community ratings. Rate or save recipes "
+                "to personalize your recommendations."
             )
+
+    # =====================================
+    # OTHER RECOMMENDATION ALGORITHMS
+    # =====================================
 
     else:
 
         recipes = functions[algorithm](
-            current_user.id,
-            **kwargs
+
+            user_id,
+
+            **candidate_kwargs
+
         )
 
+    # =====================================
+    # APPLY SAVED USER PREFERENCES
+    # =====================================
+
+    if active_preferences:
+
+        recipes = filter_recipes_by_preferences(
+
+            recipes,
+
+            preferences,
+
+            max_time
+
+        )
+
+    recipes = recipes[:top_n]
+
+    # =====================================
+    # PREFERENCE FALLBACK
+    # =====================================
+
+    if not recipes and active_preferences:
+
+        recipes = recommend_preference_recipes(
+
+            user_id=user_id,
+
+            excluded_ids=interacted_ids,
+
+            **kwargs
+
+        )
+
+        if recipes:
+
+            results_title = (
+                "Recipes matching your preferences"
+            )
+
+            fallback_message = (
+                "The selected method does not have enough "
+                "matching recommendations yet. These recipes "
+                "are based on your saved preferences."
+            )
 
     # =====================================
     # POPULARITY FALLBACK
     # =====================================
 
-    if not recipes:
+    if not recipes and not active_preferences:
 
         recipes = recommend_popular_recipes(
             **kwargs
         )
 
-        results_title = "Popular recipes"
+        if recipes:
 
-        fallback_message = (
-            "No matching recommendations from this method. "
-            "Explore community favorites instead."
-        )
+            results_title = "Popular recipes"
 
+            fallback_message = (
+                "No matching recommendations from this "
+                "method. Explore community favorites instead."
+            )
 
     # =====================================
     # DISCOVERY FALLBACK
     # =====================================
 
-    if not recipes or (
-        new_user and len(recipes) < top_n
+    if not active_preferences and (
+
+        not recipes
+
+        or (
+            new_user
+            and len(recipes) < top_n
+        )
+
     ):
+
+        excluded_ids = interacted_ids | {
+
+            recipe["id"]
+
+            for recipe in recipes
+
+        }
 
         extra = recommend_random_recipes(
 
             top_n=top_n - len(recipes),
 
-            excluded_ids={
-                recipe["id"]
-                for recipe in recipes
-            },
+            excluded_ids=excluded_ids,
 
-            max_time=max_time
+            max_time=effective_max_time
 
         )
 
@@ -457,17 +688,40 @@ def for_you():
             results_title = "Recipes to explore"
 
             fallback_message = (
-                "Explore recipes while we learn "
-                "more about your taste."
+                "Explore recipes while we learn more "
+                "about your taste. Community ratings "
+                "are not yet sufficient to provide "
+                "all requested recommendations."
             )
+
+    # =====================================
+    # EMPTY STATE
+    # =====================================
 
     if not recipes:
 
-        fallback_message = (
-            "No recipes match your selected time. "
-            "Try a longer duration."
-        )
+        if active_preferences:
 
+            fallback_message = (
+                "No recipes match your saved preferences "
+                "and available time. Your dietary restrictions "
+                "and excluded ingredients have not been ignored."
+            )
+
+        else:
+
+            fallback_message = (
+                "No recipes match your selected time. "
+                "Try a longer duration."
+            )
+
+    elif active_preferences and len(recipes) < top_n:
+
+        fallback_message = (
+            f"Only {len(recipes)} matching recommendations "
+            "are available. Your selected restrictions "
+            "have been preserved."
+        )
 
     # =====================================
     # RECIPE DISPLAY INFORMATION
@@ -484,7 +738,23 @@ def for_you():
 
         score = recipe.get("score")
 
-        if kind == "Popularity-Based":
+        # Preference-Based
+
+        if kind == "Preference-Based":
+
+            label = "Matches your preferences"
+
+            reason = (
+                "Recommended using your selected dietary "
+                "preferences, favorite cuisines, ingredients, "
+                "cooking experience and available time."
+            )
+
+            display = f"{score:.1f}% preference match"
+
+        # Popularity-Based
+
+        elif kind == "Popularity-Based":
 
             label = "Community favorite"
 
@@ -493,6 +763,8 @@ def for_you():
             )
 
             display = f"★ {score:.2f}/5"
+
+        # Cold Start Popularity
 
         elif kind == "Cold Start - Popularity":
 
@@ -503,6 +775,8 @@ def for_you():
             )
 
             display = f"★ {1 + score * .04:.2f}/5"
+
+        # Random Discovery
 
         elif score is None:
 
@@ -515,9 +789,14 @@ def for_you():
 
             display = "Discover recipe"
 
+        # Content-Based
+
         elif kind in (
+
             "Personalized Content-Based",
+
             "Content-Based"
+
         ):
 
             label = "Inspired by your taste"
@@ -528,6 +807,8 @@ def for_you():
             )
 
             display = f"{score:.1f}% similarity"
+
+        # Collaborative Filtering
 
         elif kind.startswith(
             "Collaborative Filtering"
@@ -541,28 +822,31 @@ def for_you():
 
             display = f"Predicted: {score:.2f}/5"
 
+        # Hybrid Filtering
+
         else:
 
             label = "Picked for you"
 
-            reason = (
-                "Based on available taste "
-                "and community information."
+            reason = recipe.get(
+                "reason",
+                "Based on available taste and "
+                "community information."
             )
 
             display = (
                 f"{score:.1f}% recommendation score"
             )
 
-        recipe.update(
+        recipe.update({
 
-            display_type=label,
+            "display_type": label,
 
-            display_reason=reason,
+            "display_reason": reason,
 
-            display_score=display
+            "display_score": display
 
-        )
+        })
 
     return render_template(
 
@@ -578,11 +862,19 @@ def for_you():
 
         max_time=max_time,
 
+        effective_max_time=effective_max_time,
+
         show_technical=show_technical,
 
         fallback_message=fallback_message,
 
-        results_title=results_title
+        results_title=results_title,
+
+        preferences=preferences,
+
+        active_preferences=active_preferences,
+
+        new_user=new_user
 
     )
 
@@ -621,9 +913,13 @@ def rate_recipe(recipe_id):
         }), 400
 
     save_rating(
+
         current_user.id,
+
         recipe_id,
+
         rating
+
     )
 
     rating_info = get_recipe_rating(recipe_id)
@@ -659,8 +955,11 @@ def remove_recipe_rating(recipe_id):
         }), 404
 
     delete_rating(
+
         current_user.id,
+
         recipe_id
+
     )
 
     rating_info = get_recipe_rating(recipe_id)
@@ -699,6 +998,7 @@ def my_ratings():
         )
 
         if recipe is None:
+
             continue
 
         add_user_recipe_information(recipe)
@@ -738,8 +1038,11 @@ def add_recipe_favorite(recipe_id):
         }), 404
 
     add_favorite(
+
         current_user.id,
+
         recipe_id
+
     )
 
     return jsonify({
@@ -771,8 +1074,11 @@ def remove_recipe_favorite(recipe_id):
         }), 404
 
     remove_favorite(
+
         current_user.id,
+
         recipe_id
+
     )
 
     return jsonify({
@@ -807,6 +1113,7 @@ def my_favorites():
         )
 
         if recipe is None:
+
             continue
 
         add_user_recipe_information(recipe)
@@ -863,8 +1170,11 @@ def search_history():
 def remove_search(search_id):
 
     deleted = delete_search(
+
         current_user.id,
+
         search_id
+
     )
 
     if not deleted:

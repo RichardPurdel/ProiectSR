@@ -40,6 +40,196 @@
         </section>
 
 
+        <!-- Saved user preferences -->
+
+        {% if active_preferences %}
+
+            <section class="saved-preferences">
+
+                <div class="saved-preferences-header">
+
+                    <span class="eyebrow">
+                        YOUR PERSONAL TASTE
+                    </span>
+
+                    <h2>Your cooking preferences</h2>
+
+                    <p>
+                        We use your selected preferences
+                        to personalize your recommendations.
+                    </p>
+
+                </div>
+
+                <div class="preference-summary-grid">
+
+
+                    <!-- Dietary preference -->
+
+                    {% if preferences.diet != "No preference" %}
+
+                        <div class="preference-summary-item">
+
+                            <span class="preference-summary-icon">
+                                🌱
+                            </span>
+
+                            <div>
+
+                                <small>Dietary preference</small>
+
+                                <strong>
+                                    {{ preferences.diet }}
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <!-- Favorite cuisines -->
+
+                    {% if preferences.cuisines %}
+
+                        <div class="preference-summary-item">
+
+                            <span class="preference-summary-icon">
+                                🌍
+                            </span>
+
+                            <div>
+
+                                <small>Favorite cuisines</small>
+
+                                <strong>
+                                    {{ preferences.cuisines | join(', ') }}
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <!-- Preferred ingredients -->
+
+                    {% if preferences.preferred_ingredients %}
+
+                        <div class="preference-summary-item">
+
+                            <span class="preference-summary-icon">
+                                ♡
+                            </span>
+
+                            <div>
+
+                                <small>Preferred ingredients</small>
+
+                                <strong>
+                                    {{ preferences.preferred_ingredients | join(', ') }}
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <!-- Excluded ingredients -->
+
+                    {% if preferences.excluded_ingredients %}
+
+                        <div class="preference-summary-item">
+
+                            <span class="preference-summary-icon">
+                                ⊘
+                            </span>
+
+                            <div>
+
+                                <small>Excluded ingredients</small>
+
+                                <strong>
+                                    {{ preferences.excluded_ingredients | join(', ') }}
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <!-- Cooking experience -->
+
+                    {% if preferences.experience != "No preference" %}
+
+                        <div class="preference-summary-item">
+
+                            <span class="preference-summary-icon">
+                                👨‍🍳
+                            </span>
+
+                            <div>
+
+                                <small>Cooking experience</small>
+
+                                <strong>
+                                    {{ preferences.experience }}
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+
+                    <!-- Available time -->
+
+                    {% if preferences.max_time != "any" %}
+
+                        <div class="preference-summary-item">
+
+                            <span class="preference-summary-icon">
+                                ◷
+                            </span>
+
+                            <div>
+
+                                <small>Available cooking time</small>
+
+                                <strong>
+                                    Up to {{ preferences.max_time }} minutes
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+                <p class="preference-disclaimer">
+
+                    Dietary compatibility, cuisine and cooking
+                    difficulty are estimated from recipe data.
+                    Always check the full ingredient list,
+                    especially if you have allergies or
+                    food intolerances.
+
+                </p>
+
+            </section>
+
+        {% endif %}
+
+
         <!-- Recommendation methods -->
 
         <section class="algorithm-section">
@@ -51,7 +241,9 @@
                 <h2>Find your next favorite recipe</h2>
 
                 <p class="algorithm-description">
+
                     Choose how you would like to discover new recipes.
+
                 </p>
 
 
@@ -66,11 +258,19 @@
                     <div class="method-grid">
 
                         {% set icons = {
+
                             'hybrid': '✨',
+
+                            'preference': '✓',
+
                             'content': '♡',
+
                             'popularity': '★',
+
                             'knn': '♧',
+
                             'svd': '✧'
+
                         } %}
 
                         {% for key, method in methods.items() %}
@@ -86,15 +286,21 @@
                                 <span class="method-card-content">
 
                                     <span class="method-icon">
+
                                         {{ icons[key] }}
+
                                     </span>
 
                                     <strong>
+
                                         {{ method[0] }}
+
                                     </strong>
 
                                     <span class="method-description">
+
                                         {{ method[2] }}
+
                                     </span>
 
                                     <small
@@ -123,14 +329,26 @@
                     <div class="algorithm-field time-filter">
 
                         <label for="max_time">
+
                             Available time
+
                         </label>
 
                         <select name="max_time"
                                 id="max_time">
 
                             <option value="">
-                                Any time
+
+                                {% if active_preferences and preferences.max_time != "any" %}
+
+                                    Use saved preference
+
+                                {% else %}
+
+                                    Any time
+
+                                {% endif %}
+
                             </option>
 
                             {% for minutes in [15, 30, 60, 120] %}
@@ -152,7 +370,9 @@
                     <div class="algorithm-field">
 
                         <label for="top_n">
+
                             Number of recipes
+
                         </label>
 
                         <select name="top_n"
@@ -177,8 +397,18 @@
 
 
                 <p class="time-note">
+
                     Estimated time is based on durations mentioned
                     in the recipe instructions. Actual time may vary.
+
+                    {% if active_preferences and preferences.max_time != "any" %}
+
+                        Your saved cooking time preference
+                        of {{ preferences.max_time }} minutes
+                        is also applied.
+
+                    {% endif %}
+
                 </p>
 
 
@@ -226,12 +456,12 @@
 
                 <p>
 
-                    {{ recipes|length }} recommended recipes.
+                    {{ recipes | length }} recommended recipes.
 
-                    {% if max_time %}
+                    {% if effective_max_time %}
 
                         Estimated duration:
-                        up to {{ max_time }} minutes.
+                        up to {{ effective_max_time }} minutes.
 
                     {% endif %}
 
@@ -240,7 +470,7 @@
             </div>
 
 
-            <!-- Cold Start message -->
+            <!-- Recommendation information -->
 
             {% if fallback_message %}
 
@@ -248,7 +478,17 @@
                      role="status">
 
                     <strong>
-                        Discover something new
+
+                        {% if active_preferences %}
+
+                            Personalized recommendations
+
+                        {% else %}
+
+                            Discover something new
+
+                        {% endif %}
+
                     </strong>
 
                     <p>{{ fallback_message }}</p>
@@ -270,7 +510,15 @@
 
                     <p>
 
-                        {% if max_time %}
+                        {% if active_preferences %}
+
+                            No recipes match your current
+                            preferences and selected filters.
+
+                            You can also search for recipes
+                            using your available ingredients.
+
+                        {% elif max_time %}
 
                             Try selecting a longer available time.
 
@@ -320,7 +568,9 @@
                             <!-- Recommendation score -->
 
                             <span class="score">
+
                                 {{ recipe.display_score }}
+
                             </span>
 
 
@@ -404,6 +654,25 @@
                             </div>
 
 
+                            <!-- Estimated cooking difficulty -->
+
+                            {% if recipe.difficulty is defined %}
+
+                                <div class="recipe-difficulty">
+
+                                    <span>Estimated difficulty:</span>
+
+                                    <strong>
+
+                                        {{ recipe.difficulty }}
+
+                                    </strong>
+
+                                </div>
+
+                            {% endif %}
+
+
                             <p class="favorite-message"
                                role="status"></p>
 
@@ -424,7 +693,9 @@
                                 <strong>Why this recipe?</strong>
 
                                 <p>
+
                                     {{ recipe.display_reason }}
+
                                 </p>
 
                             </div>
@@ -438,17 +709,68 @@
                                 <strong>Recommendation method</strong>
 
                                 <p>
+
                                     {{ recipe.recommendation_type }}
+
                                 </p>
 
                                 {% if recipe.score is not none %}
 
                                     <p>
+
                                         Algorithm score:
                                         {{ recipe.score }}
+
                                     </p>
 
                                 {% endif %}
+
+
+                                <!-- Preference-Based algorithm -->
+
+                                {% if recipe.recommendation_type == "Preference-Based" %}
+
+                                    <p>
+
+                                        Ranking criteria:
+
+                                    </p>
+
+                                    <ul>
+
+                                        <li>
+                                            Ingredient similarity: 50%
+                                        </li>
+
+                                        <li>
+                                            Cuisine matching: 30%
+                                        </li>
+
+                                        <li>
+                                            Cooking experience: 20%
+                                        </li>
+
+                                    </ul>
+
+                                    <p>
+
+                                        Weights are adjusted when
+                                        some preferences are not selected.
+
+                                    </p>
+
+                                    <p>
+
+                                        Dietary preferences, excluded
+                                        ingredients and available time
+                                        are applied as filters.
+
+                                    </p>
+
+                                {% endif %}
+
+
+                                <!-- Hybrid algorithm sources -->
 
                                 {% if recipe.sources is defined %}
 
