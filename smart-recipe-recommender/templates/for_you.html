@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>For You | SmartRecipe</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+    {% include "navbar.html" %}
+
+    <main class="personalized-page">
+
+        <section class="account-page-header">
+
+            <span class="eyebrow">
+                MADE JUST FOR YOU
+            </span>
+
+            <h1>Recommended For You</h1>
+
+            <p>
+                Discover new recipes using intelligent
+                recommendation algorithms.
+            </p>
+
+        </section>
+
+
+        <!-- Algorithm selection -->
+
+        <section class="algorithm-section">
+
+            <form method="GET"
+                  action="{{ url_for('for_you') }}"
+                  class="algorithm-form">
+
+                <div class="algorithm-heading">
+
+                    <span class="eyebrow">
+                        SMART RECOMMENDATIONS
+                    </span>
+
+                    <h2>Choose your recommendation method</h2>
+
+                    <p>
+                        Explore different recommendation algorithms
+                        and discover recipes tailored to your taste.
+                    </p>
+
+                </div>
+
+                <div class="algorithm-controls">
+
+                    <div class="algorithm-field">
+
+                        <label for="algorithm">
+                            Recommendation algorithm
+                        </label>
+
+                        <select name="algorithm"
+                                id="algorithm">
+
+                            {% for value, name in algorithms.items() %}
+
+                            <option value="{{ value }}"
+                                {% if algorithm == value %}selected{% endif %}>
+
+                                {{ name }}
+
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <div class="algorithm-field">
+
+                        <label for="top_n">
+                            Number of recipes
+                        </label>
+
+                        <select name="top_n"
+                                id="top_n">
+
+                            {% for n in [5, 10, 15, 20] %}
+
+                            <option value="{{ n }}"
+                                {% if top_n == n %}selected{% endif %}>
+
+                                {{ n }} recipes
+
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <button type="submit"
+                            class="algorithm-submit">
+
+                        Generate recommendations
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- Recommendation results -->
+
+        <section class="results">
+
+            <div class="results-header">
+
+                <span class="eyebrow">
+                    {{ algorithms[algorithm]|upper }}
+                </span>
+
+                <h2>Recipes you might love</h2>
+
+                <p>
+                    {{ recipes|length }} recommended recipes.
+                </p>
+
+            </div>
+
+
+            <!-- Cold Start message -->
+
+            {% if fallback_message %}
+
+                <div class="algorithm-notice"
+                     role="status">
+
+                    <strong>
+                        Discover something new
+                    </strong>
+
+                    <p>{{ fallback_message }}</p>
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- Empty state -->
+
+            {% if not recipes %}
+
+                <div class="empty-state personalized-empty-state">
+
+                    <span class="empty-state-icon">☆</span>
+
+                    <h3>No recommendations available</h3>
+
+                    <p>
+                        Explore recipes and rate your favorites
+                        to improve your recommendations.
+                    </p>
+
+                    <a class="account-action-button"
+                       href="{{ url_for('index') }}#search">
+
+                        Discover recipes
+
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- Recipe cards -->
+
+            <div class="recipe-grid">
+
+                {% for recipe in recipes %}
+
+                <article class="recipe-card">
+
+                    <div class="recipe-cover">
+
+                        <span class="recipe-icon">🍽️</span>
+
+                        <img
+                            class="recipe-image"
+                            src="{{ url_for('static', filename='images/' ~ recipe.image_name ~ '.jpg') }}"
+                            alt="{{ recipe.title }}"
+                            loading="lazy"
+                            onerror="this.remove()">
+
+
+                        <!-- Algorithm score -->
+
+                        <span class="score">
+
+                            {% if recipe.score is none %}
+
+                                Discover recipe
+
+                            {% elif recipe.recommendation_type == "Personalized Content-Based" %}
+
+                                {{ recipe.score }}% similarity
+
+                            {% elif recipe.recommendation_type == "Popularity-Based" and algorithm != "hybrid" %}
+
+                                ★ {{ recipe.score }}/5
+
+                            {% elif recipe.recommendation_type in [
+                                "Collaborative Filtering - KNN",
+                                "Collaborative Filtering - SVD"
+                            ] %}
+
+                                Predicted: {{ recipe.score }}/5
+
+                            {% else %}
+
+                                {{ recipe.score }}% score
+
+                            {% endif %}
+
+                        </span>
+
+
+                        <!-- Favorite button -->
+
+                        <button
+                            type="button"
+                            class="favorite-button{% if recipe.is_favorite %} active{% endif %}"
+                            data-favorite-url="{{ url_for('add_recipe_favorite', recipe_id=recipe.id) }}"
+                            aria-pressed="{{ 'true' if recipe.is_favorite else 'false' }}"
+                            aria-label="{{ 'Remove from favorites' if recipe.is_favorite else 'Add to favorites' }}"
+                            title="{{ 'Remove from favorites' if recipe.is_favorite else 'Add to favorites' }}">
+
+                            <svg viewBox="0 0 24 24"
+                                 aria-hidden="true">
+
+                                <path d="M20.84 4.61
+                                    a5.5 5.5 0 0 0-7.78 0
+                                    L12 5.67
+                                    l-1.06-1.06
+                                    a5.5 5.5 0 0 0-7.78 7.78
+                                    l1.06 1.06
+                                    L12 21.23
+                                    l7.78-7.78
+                                    1.06-1.06
+                                    a5.5 5.5 0 0 0 0-7.78z">
+                                </path>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+
+                    <div class="recipe-content">
+
+                        <span class="recipe-number">
+
+                            RECOMMENDATION #{{ loop.index }}
+
+                        </span>
+
+                        <h3>{{ recipe.title }}</h3>
+
+                        <p class="favorite-message"
+                           role="status"></p>
+
+
+                        <!-- Algorithm type -->
+
+                        <span class="algorithm-tag">
+
+                            {{ recipe.recommendation_type }}
+
+                        </span>
+
+
+                        <!-- Explanation -->
+
+                        <div class="personalized-reason">
+
+                            <strong>Why this recipe?</strong>
+
+                            <p>
+
+                                {% if recipe.reason is defined %}
+
+                                    {{ recipe.reason }}
+
+                                {% elif recipe.recommendation_type == "Personalized Content-Based" %}
+
+                                    Its ingredients are similar
+                                    to recipes you have enjoyed
+                                    or saved before.
+
+                                {% elif recipe.recommendation_type == "Popularity-Based" %}
+
+                                    This recipe has received
+                                    favorable ratings from
+                                    the community.
+
+                                {% elif recipe.recommendation_type == "Collaborative Filtering - KNN" %}
+
+                                    Users with similar preferences
+                                    have helped predict your
+                                    rating for this recipe.
+
+                                {% elif recipe.recommendation_type == "Collaborative Filtering - SVD" %}
+
+                                    This recipe was recommended
+                                    based on latent preference
+                                    patterns in user ratings.
+
+                                {% else %}
+
+                                    Discover recipes and improve
+                                    your personal recommendations.
+
+                                {% endif %}
+
+                            </p>
+
+                        </div>
+
+
+                        <!-- Hybrid algorithm sources -->
+
+                        {% if recipe.sources is defined %}
+
+                            <div class="algorithm-sources">
+
+                                {% for source in recipe.sources %}
+
+                                    <span>{{ source }}</span>
+
+                                {% endfor %}
+
+                            </div>
+
+                        {% endif %}
+
+
+                        <!-- Ingredients -->
+
+                        <details>
+
+                            <summary>All ingredients</summary>
+
+                            <ul>
+
+                                {% for ingredient in recipe.ingredients %}
+
+                                    <li>{{ ingredient }}</li>
+
+                                {% endfor %}
+
+                            </ul>
+
+                        </details>
+
+
+                        <!-- Instructions -->
+
+                        <details>
+
+                            <summary>Cooking instructions</summary>
+
+                            <p class="instructions">
+
+                                {{ recipe.instructions }}
+
+                            </p>
+
+                        </details>
+
+
+                        <!-- Rating system -->
+
+                        <section
+                            class="rating-box"
+                            data-rating-url="{{ url_for('rate_recipe', recipe_id=recipe.id) }}">
+
+                            <h4>Rate this recipe</h4>
+
+                            <div class="rating-stars"
+                                 role="group"
+                                 aria-label="Rate {{ recipe.title }}">
+
+                                {% for star in range(1, 6) %}
+
+                                <button
+                                    type="button"
+                                    class="rating-star{% if star <= (recipe.user_rating or 0) %} active{% endif %}"
+                                    data-rating="{{ star }}"
+                                    aria-label="Rate {{ star }} out of 5"
+                                    aria-pressed="{{ 'true' if star == recipe.user_rating else 'false' }}">
+
+                                    ★
+
+                                </button>
+
+                                {% endfor %}
+
+                            </div>
+
+                            <p class="personal-rating">
+
+                                {% if recipe.user_rating %}
+
+                                    Your rating:
+                                    {{ recipe.user_rating }}/5
+
+                                {% else %}
+
+                                    Select your rating
+
+                                {% endif %}
+
+                            </p>
+
+                            <p class="average-rating">
+
+                                {% if recipe.rating_count %}
+
+                                    Average rating:
+                                    {{ recipe.average_rating }}/5
+                                    ({{ recipe.rating_count }} ratings)
+
+                                {% else %}
+
+                                    No ratings yet
+
+                                {% endif %}
+
+                            </p>
+
+                            <button
+                                type="button"
+                                class="remove-rating"
+                                {% if not recipe.user_rating %}hidden{% endif %}>
+
+                                Remove rating
+
+                            </button>
+
+                            <p class="rating-message"
+                               role="status"></p>
+
+                        </section>
+
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <footer>
+
+        <strong>SmartRecipe.</strong>
+
+        <p>Recommendation Systems Project</p>
+
+    </footer>
+
+
+    <script src="{{ url_for('static', filename='ratings.js') }}"
+            defer></script>
+
+    <script src="{{ url_for('static', filename='favorites.js') }}"
+            defer></script>
+
+</body>
+
+</html>

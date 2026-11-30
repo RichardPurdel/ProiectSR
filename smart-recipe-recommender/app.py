@@ -7,7 +7,8 @@ from flask import (
     Flask,
     render_template,
     request,
-    jsonify
+    jsonify,
+    abort
 )
 
 from flask_login import (
@@ -43,6 +44,35 @@ from favorites import (
     get_user_favorites
 )
 
+from search_history import (
+    save_search,
+    get_user_search_history,
+    get_search_by_id,
+    delete_search,
+    clear_search_history
+)
+
+from personalized_recommender import (
+    recommend_personalized_recipes
+)
+
+from popularity_recommender import (
+    recommend_popular_recipes
+)
+
+from collaborative_recommender import (
+    recommend_knn_recipes
+)
+
+from svd_recommender import (
+    recommend_svd_recipes
+)
+
+from hybrid_recommender import (
+    recommend_hybrid_recipes,
+    recommend_random_recipes
+)
+
 
 # =========================================
 # FLASK APPLICATION
@@ -52,7 +82,7 @@ app = Flask(__name__)
 
 
 # =========================================
-# SECRET KEY CONFIGURATION
+# SECRET KEY
 # =========================================
 
 instance_dir = Path(app.instance_path)
@@ -73,8 +103,11 @@ else:
     if not secret_key_file.exists():
 
         secret_key_file.write_text(
+
             secrets.token_hex(32),
+
             encoding="utf-8"
+
         )
 
     app.config["SECRET_KEY"] = (
@@ -85,7 +118,7 @@ else:
 
 
 # =========================================
-# DATABASE INITIALIZATION
+# DATABASE
 # =========================================
 
 init_db()
@@ -105,11 +138,6 @@ login_manager.login_message = None
 
 login_manager.user_loader(load_user)
 
-
-# =========================================
-# AUTHENTICATION BLUEPRINT
-# =========================================
-
 app.register_blueprint(auth)
 
 
@@ -122,8 +150,11 @@ def add_user_recipe_information(recipe):
     recipe_id = recipe["id"]
 
     recipe["user_rating"] = get_user_rating(
+
         current_user.id,
+
         recipe_id
+
     )
 
     rating_info = get_recipe_rating(recipe_id)
@@ -137,15 +168,18 @@ def add_user_recipe_information(recipe):
     ]
 
     recipe["is_favorite"] = is_favorite(
+
         current_user.id,
+
         recipe_id
+
     )
 
     return recipe
 
 
 # =========================================
-# HOME PAGE AND RECOMMENDATIONS
+# HOME PAGE
 # =========================================
 
 @app.route("/", methods=["GET", "POST"])
@@ -167,17 +201,49 @@ def index():
     if request.method == "POST":
 
         ingredients = request.form.get(
+
             "ingredients",
+
             ""
+
         ).strip()
 
         top_n = request.form.get(
+
             "top_n",
+
             5,
+
             type=int
+
         )
 
         top_n = max(1, min(top_n, 20))
+
+        search_id = request.form.get(
+
+            "search_id",
+
+            type=int
+
+        )
+
+        if search_id is not None:
+
+            previous_search = get_search_by_id(
+
+                current_user.id,
+
+                search_id
+
+            )
+
+            if previous_search is None:
+                abort(404)
+
+            ingredients = previous_search[
+                "ingredients"
+            ]
 
         if ingredients:
 
@@ -194,13 +260,24 @@ def index():
             else:
 
                 recommendations = recommend_recipes(
+
                     translated_ingredients,
+
                     top_n
+
                 )
 
                 for recipe in recommendations:
 
                     add_user_recipe_information(recipe)
+
+                save_search(
+
+                    current_user.id,
+
+                    ingredients
+
+                )
 
                 searched = True
 
@@ -224,7 +301,154 @@ def index():
 
 
 # =========================================
-# SAVE OR UPDATE RECIPE RATING
+# FOR YOU - RECOMMENDATION ALGORITHMS
+# =========================================
+
+@app.route("/for-you")
+@login_required
+def for_you():
+
+    algorithm = request.args.get(
+
+        "algorithm",
+
+        "hybrid"
+
+    )
+
+    top_n = request.args.get(
+
+        "top_n",
+
+        10,
+
+        type=int
+
+    )
+
+    top_n = max(1, min(top_n, 20))
+
+    algorithms = {
+
+        "hybrid": "Hybrid Filtering",
+
+        "content": "Personalized Content-Based",
+
+        "popularity": "Popularity-Based",
+
+        "knn": "Collaborative Filtering - KNN",
+
+        "svd": "Collaborative Filtering - SVD"
+
+    }
+
+    if algorithm not in algorithms:
+
+        algorithm = "hybrid"
+
+    fallback_message = None
+
+    if algorithm == "content":
+
+        recipes = recommend_personalized_recipes(
+
+            current_user.id,
+
+            top_n=top_n
+
+        )
+
+    elif algorithm == "popularity":
+
+        recipes = recommend_popular_recipes(
+
+            top_n=top_n
+
+        )
+
+    elif algorithm == "knn":
+
+        recipes = recommend_knn_recipes(
+
+            current_user.id,
+
+            top_n=top_n
+
+        )
+
+    elif algorithm == "svd":
+
+        recipes = recommend_svd_recipes(
+
+            current_user.id,
+
+            top_n=top_n
+
+        )
+
+    else:
+
+        recipes = recommend_hybrid_recipes(
+
+            current_user.id,
+
+            top_n=top_n
+
+        )
+
+    # Cold Start fallback
+
+    if not recipes:
+
+        recipes = recommend_popular_recipes(
+
+            top_n=top_n
+
+        )
+
+        if recipes:
+
+            fallback_message = (
+                "There is not enough data for the selected "
+                "algorithm. Showing popular recipes instead."
+            )
+
+        else:
+
+            recipes = recommend_random_recipes(
+
+                top_n=top_n
+
+            )
+
+            fallback_message = (
+                "There are not enough ratings yet. "
+                "Discover new recipes and rate your favorites."
+            )
+
+    for recipe in recipes:
+
+        add_user_recipe_information(recipe)
+
+    return render_template(
+
+        "for_you.html",
+
+        recipes=recipes,
+
+        algorithm=algorithm,
+
+        algorithms=algorithms,
+
+        top_n=top_n,
+
+        fallback_message=fallback_message
+
+    )
+
+
+# =========================================
+# SAVE RATING
 # =========================================
 
 @app.route(
@@ -257,9 +481,13 @@ def rate_recipe(recipe_id):
         }), 400
 
     save_rating(
+
         current_user.id,
+
         recipe_id,
+
         rating
+
     )
 
     rating_info = get_recipe_rating(recipe_id)
@@ -278,7 +506,7 @@ def rate_recipe(recipe_id):
 
 
 # =========================================
-# REMOVE RECIPE RATING
+# REMOVE RATING
 # =========================================
 
 @app.route(
@@ -295,8 +523,11 @@ def remove_recipe_rating(recipe_id):
         }), 404
 
     delete_rating(
+
         current_user.id,
+
         recipe_id
+
     )
 
     rating_info = get_recipe_rating(recipe_id)
@@ -315,7 +546,7 @@ def remove_recipe_rating(recipe_id):
 
 
 # =========================================
-# MY RATINGS PAGE
+# MY RATINGS
 # =========================================
 
 @app.route("/my-ratings")
@@ -339,7 +570,9 @@ def my_ratings():
 
         add_user_recipe_information(recipe)
 
-        recipe["rated_at"] = rating["created_at"]
+        recipe["rated_at"] = rating[
+            "created_at"
+        ]
 
         rated_recipes.append(recipe)
 
@@ -355,7 +588,7 @@ def my_ratings():
 
 
 # =========================================
-# ADD RECIPE TO FAVORITES
+# ADD FAVORITE
 # =========================================
 
 @app.route(
@@ -372,8 +605,11 @@ def add_recipe_favorite(recipe_id):
         }), 404
 
     add_favorite(
+
         current_user.id,
+
         recipe_id
+
     )
 
     return jsonify({
@@ -388,7 +624,7 @@ def add_recipe_favorite(recipe_id):
 
 
 # =========================================
-# REMOVE RECIPE FROM FAVORITES
+# REMOVE FAVORITE
 # =========================================
 
 @app.route(
@@ -405,8 +641,11 @@ def remove_recipe_favorite(recipe_id):
         }), 404
 
     remove_favorite(
+
         current_user.id,
+
         recipe_id
+
     )
 
     return jsonify({
@@ -421,7 +660,7 @@ def remove_recipe_favorite(recipe_id):
 
 
 # =========================================
-# MY FAVORITES PAGE
+# MY FAVORITES
 # =========================================
 
 @app.route("/my-favorites")
@@ -445,7 +684,9 @@ def my_favorites():
 
         add_user_recipe_information(recipe)
 
-        recipe["saved_at"] = favorite["created_at"]
+        recipe["saved_at"] = favorite[
+            "created_at"
+        ]
 
         favorite_recipes.append(recipe)
 
@@ -458,6 +699,87 @@ def my_favorites():
         total_favorites=len(favorite_recipes)
 
     )
+
+
+# =========================================
+# SEARCH HISTORY
+# =========================================
+
+@app.route("/search-history")
+@login_required
+def search_history():
+
+    searches = get_user_search_history(
+        current_user.id
+    )
+
+    return render_template(
+
+        "search_history.html",
+
+        searches=searches,
+
+        total_searches=len(searches)
+
+    )
+
+
+# =========================================
+# DELETE SEARCH
+# =========================================
+
+@app.route(
+    "/api/search-history/<int:search_id>",
+    methods=["DELETE"]
+)
+@login_required
+def remove_search(search_id):
+
+    deleted = delete_search(
+
+        current_user.id,
+
+        search_id
+
+    )
+
+    if not deleted:
+
+        return jsonify({
+            "error": "Search not found."
+        }), 404
+
+    return jsonify({
+
+        "success": True,
+
+        "message": "Search removed successfully."
+
+    })
+
+
+# =========================================
+# CLEAR SEARCH HISTORY
+# =========================================
+
+@app.route(
+    "/api/search-history",
+    methods=["DELETE"]
+)
+@login_required
+def remove_all_searches():
+
+    clear_search_history(
+        current_user.id
+    )
+
+    return jsonify({
+
+        "success": True,
+
+        "message": "Search history cleared."
+
+    })
 
 
 # =========================================

@@ -1,8 +1,5 @@
 from database import get_db_connection
 
-
-# 1. Salvarea sau actualizarea unui rating
-
 def save_rating(user_id, recipe_id, rating):
 
     if rating not in range(1, 6):
@@ -129,6 +126,26 @@ def get_all_ratings():
 
         results = connection.execute("""
             SELECT user_id, recipe_id, rating
+            FROM ratings
+        """).fetchall()
+
+        return [dict(row) for row in results]
+
+    finally:
+
+        connection.close()
+        
+def get_all_ratings():
+
+    connection = get_db_connection()
+
+    try:
+
+        results = connection.execute("""
+            SELECT
+                user_id,
+                recipe_id,
+                rating
             FROM ratings
         """).fetchall()
 

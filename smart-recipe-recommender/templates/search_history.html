@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Search History | SmartRecipe</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+<body>
+
+    <!-- Navigation -->
+
+    {% include "navbar.html" %}
+
+        <a class="logo" href="{{ url_for('index') }}">
+            SmartRecipe.
+        </a>
+
+        <nav>
+
+            <a href="{{ url_for('index') }}">Home</a>
+
+            <a href="{{ url_for('index') }}#search">
+                Find recipes
+            </a>
+
+            {% if current_user.is_authenticated %}
+
+            <details class="user-menu">
+
+                <summary>
+
+                    <span class="user-avatar">
+                        {{ current_user.username[0]|upper }}
+                    </span>
+
+                    <span>{{ current_user.username }}</span>
+
+                    <span class="menu-arrow">▾</span>
+
+                </summary>
+
+                <div class="user-dropdown">
+
+                    <div class="user-info">
+
+                        <strong>{{ current_user.username }}</strong>
+
+                        <small>{{ current_user.email }}</small>
+
+                    </div>
+
+                    <a class="dropdown-link"
+                       href="{{ url_for('my_ratings') }}">
+                        My Ratings
+                    </a>
+
+                    <a class="dropdown-link"
+                       href="{{ url_for('my_favorites') }}">
+                        My Favorites
+                    </a>
+
+                    <a class="dropdown-link"
+                       href="{{ url_for('search_history') }}">
+                        Search History
+                    </a>
+
+                    <form method="POST"
+                          action="{{ url_for('auth.logout') }}"
+                          class="logout-form">
+
+                        <button type="submit"
+                                class="logout-button">
+                            Logout
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </details>
+
+            {% endif %}
+
+        </nav>
+
+    </header>
+
+
+    <main class="search-history-page">
+
+        <!-- Page header -->
+
+        <section class="account-page-header">
+
+            <span class="eyebrow">
+                YOUR PERSONAL COOKBOOK
+            </span>
+
+            <h1>Search History</h1>
+
+            <p>
+                Rediscover your previous ingredient searches
+                and find your next favorite recipe.
+            </p>
+
+            <div class="account-stat">
+
+                <strong id="total-searches">
+                    {{ total_searches }}
+                </strong>
+
+                <span>Previous searches</span>
+
+            </div>
+
+        </section>
+
+
+        <!-- Search history -->
+
+        <section class="history-section">
+
+            <div class="history-header">
+
+                <div>
+
+                    <span class="eyebrow">
+                        YOUR COOKING JOURNEY
+                    </span>
+
+                    <h2>Recent searches</h2>
+
+                    <p>
+                        Repeat or manage your previous searches.
+                    </p>
+
+                </div>
+
+                <button
+                    type="button"
+                    id="clear-history-button"
+                    class="clear-history-button"
+                    data-url="{{ url_for('remove_all_searches') }}"
+                    {% if not searches %}hidden{% endif %}>
+
+                    Clear history
+
+                </button>
+
+            </div>
+
+
+            <!-- Status message -->
+
+            <p id="history-message"
+               class="history-message"
+               role="status"></p>
+
+
+            <!-- Empty state -->
+
+            <div class="empty-state"
+                 id="history-empty-state"
+                 {% if searches %}hidden{% endif %}>
+
+                <span class="empty-state-icon">⌕</span>
+
+                <h3>No searches yet</h3>
+
+                <p>
+                    Start exploring recipes using the ingredients
+                    you have at home. Your searches will appear here.
+                </p>
+
+                <a class="account-action-button"
+                   href="{{ url_for('index') }}#search">
+
+                    Discover recipes
+
+                </a>
+
+            </div>
+
+
+            <!-- Search history list -->
+
+            <div class="history-list"
+                 id="history-list">
+
+                {% for search in searches %}
+
+                <article class="history-card"
+                         data-search-id="{{ search.id }}">
+
+                    <div class="history-card-main">
+
+                        <div class="history-icon">
+
+                            <svg viewBox="0 0 24 24"
+                                 aria-hidden="true">
+
+                                <circle cx="12"
+                                        cy="12"
+                                        r="9"></circle>
+
+                                <path d="M12 7v5l3 2"></path>
+
+                            </svg>
+
+                        </div>
+
+                        <div class="history-information">
+
+                            <span class="history-label">
+                                INGREDIENT SEARCH
+                            </span>
+
+                            <h3>{{ search.ingredients }}</h3>
+
+                            <p class="history-date">
+
+                                {{ search.created_at[:10] }}
+                                at
+                                {{ search.created_at[11:16] }}
+                                UTC
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Search actions -->
+
+                    <div class="history-actions">
+
+                        <form method="POST"
+                              action="{{ url_for('index') }}#search"
+                              class="repeat-search-form">
+
+                            <input type="hidden"
+                                   name="search_id"
+                                   value="{{ search.id }}">
+
+                            <input type="hidden"
+                                   name="top_n"
+                                   value="5">
+
+                            <button type="submit"
+                                    class="repeat-search-button">
+
+                                <svg viewBox="0 0 24 24"
+                                     aria-hidden="true">
+
+                                    <circle cx="10"
+                                            cy="10"
+                                            r="6"></circle>
+
+                                    <path d="m15 15 5 5"></path>
+
+                                </svg>
+
+                                Search again
+
+                            </button>
+
+                        </form>
+
+
+                        <button
+                            type="button"
+                            class="delete-search-button"
+                            data-url="{{ url_for(
+                                'remove_search',
+                                search_id=search.id
+                            ) }}"
+                            aria-label="Delete search: {{ search.ingredients }}"
+                            title="Delete search">
+
+                            <svg viewBox="0 0 24 24"
+                                 aria-hidden="true">
+
+                                <path d="M3 6h18"></path>
+
+                                <path d="M8 6V4h8v2"></path>
+
+                                <path d="M5 6l1 15h12l1-15"></path>
+
+                                <path d="M10 10v7"></path>
+
+                                <path d="M14 10v7"></path>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+
+    <footer>
+
+        <strong>SmartRecipe.</strong>
+
+        <p>Recommendation Systems Project</p>
+
+    </footer>
+
+
+    <!-- Search history functionality -->
+
+    <script src="{{ url_for(
+        'static',
+        filename='search_history.js'
+    ) }}" defer></script>
+
+</body>
+
+</html>

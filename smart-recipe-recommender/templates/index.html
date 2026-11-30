@@ -12,84 +12,12 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
 </head>
-    <script src="{{ url_for('static', filename='ratings.js') }}"
-            defer></script>
 
-    <script src="{{ url_for('static', filename='favorites.js') }}"
-            defer></script>
 <body>
 
     <!-- Navigation -->
 
-    <header class="navbar">
-
-        <a class="logo" href="{{ url_for('index') }}">
-            SmartRecipe.
-        </a>
-
-        <nav>
-
-            <a href="{{ url_for('index') }}">Home</a>
-
-            <a href="{{ url_for('index') }}#search">
-                Find recipes
-            </a>
-
-            {% if current_user.is_authenticated %}
-
-                <details class="user-menu">
-
-                    <summary>
-                        <span class="user-avatar">
-                            {{ current_user.username[0]|upper }}
-                        </span>
-
-                        <span>{{ current_user.username }}</span>
-
-                        <span class="menu-arrow">▾</span>
-                    </summary>
-
-                    <div class="user-dropdown">
-
-                        <div class="user-info">
-
-                            <strong>
-                                {{ current_user.username }}
-                            </strong>
-
-                            <small>
-                                {{ current_user.email }}
-                            </small>
-
-                        </div>
-                        <a class="dropdown-link"
-                            href="{{ url_for('my_ratings') }}">
-                                My Ratings
-                        </a>
-                        <a class="dropdown-link"
-                            href="{{ url_for('my_favorites') }}">
-                                My Favorites
-                        </a>
-                        <form method="POST"
-                              action="{{ url_for('auth.logout') }}"
-                              class="logout-form">
-
-                            <button type="submit"
-                                    class="logout-button">
-                                Logout
-                            </button>
-
-                        </form>
-
-                    </div>
-
-                </details>
-
-            {% endif %}
-
-        </nav>
-
-    </header>
+    {% include "navbar.html" %}
 
     <main>
 
@@ -110,6 +38,7 @@
             </p>
 
         </section>
+
 
         <!-- Search section -->
 
@@ -182,6 +111,7 @@
 
         </section>
 
+
         <!-- Recommendation results -->
 
         {% if searched %}
@@ -207,16 +137,20 @@
 
             </div>
 
+
             <!-- No recommendations -->
 
             {% if not recommendations %}
 
                 <div class="empty-state">
+
                     No matching recipes found.
                     Try adding different ingredients.
+
                 </div>
 
             {% endif %}
+
 
             <!-- Recipe cards -->
 
@@ -240,8 +174,14 @@
                                 onerror="this.remove()">
 
                             <span class="score">
+
                                 {{ recipe.score }}% similarity
+
                             </span>
+
+
+                            <!-- Favorite button -->
+
                             <button
                                 type="button"
                                 class="favorite-button{% if recipe.is_favorite %} active{% endif %}"
@@ -251,7 +191,7 @@
                                 title="{{ 'Remove from favorites' if recipe.is_favorite else 'Add to favorites' }}">
 
                                 <svg viewBox="0 0 24 24"
-                                    aria-hidden="true">
+                                     aria-hidden="true">
 
                                     <path d="M20.84 4.61
                                             a5.5 5.5 0 0 0-7.78 0
@@ -263,7 +203,6 @@
                                             l7.78-7.78
                                             1.06-1.06
                                             a5.5 5.5 0 0 0 0-7.78z">
-
                                     </path>
 
                                 </svg>
@@ -272,14 +211,21 @@
 
                         </div>
 
+
                         <div class="recipe-content">
 
                             <span class="recipe-number">
+
                                 RECOMMENDATION #{{ loop.index }}
+
                             </span>
 
                             <h3>{{ recipe.title }}</h3>
-                            <p class="favorite-message" role="status"></p>
+
+                            <p class="favorite-message"
+                               role="status"></p>
+
+
                             <!-- Similarity score -->
 
                             <progress
@@ -288,6 +234,7 @@
                                 max="100"
                                 aria-label="Recipe similarity">
                             </progress>
+
 
                             <!-- Ingredient coverage -->
 
@@ -327,24 +274,31 @@
                                     <div class="ingredient-stats">
 
                                         <span class="available-badge">
+
                                             ✓ {{ recipe.available_count }} available
+
                                         </span>
 
                                         <span class="missing-badge">
+
                                             {{ recipe.missing_count }} missing
+
                                         </span>
 
                                     </div>
 
                                 </div>
 
+
                                 <!-- Available ingredients -->
 
                                 <details class="available-details">
 
                                     <summary>
+
                                         Available ingredients
                                         ({{ recipe.available_count }})
+
                                     </summary>
 
                                     {% if recipe.available_ingredients %}
@@ -367,13 +321,16 @@
 
                                 </details>
 
+
                                 <!-- Missing ingredients -->
 
                                 <details class="missing-details">
 
                                     <summary>
+
                                         Missing ingredients
                                         ({{ recipe.missing_count }})
+
                                     </summary>
 
                                     {% if recipe.missing_ingredients %}
@@ -400,6 +357,7 @@
 
                             {% endif %}
 
+
                             <!-- All ingredients -->
 
                             <details>
@@ -418,6 +376,7 @@
 
                             </details>
 
+
                             <!-- Cooking instructions -->
 
                             <details>
@@ -427,10 +386,13 @@
                                 </summary>
 
                                 <p class="instructions">
+
                                     {{ recipe.instructions }}
+
                                 </p>
 
                             </details>
+
 
                             <!-- Recipe ratings -->
 
@@ -439,6 +401,7 @@
                                 data-rating-url="{{ url_for('rate_recipe', recipe_id=recipe.id) }}">
 
                                 <h4>Rate this recipe</h4>
+
 
                                 <!-- Rating stars -->
 
@@ -463,6 +426,7 @@
 
                                 </div>
 
+
                                 <!-- Personal rating -->
 
                                 <p class="personal-rating">
@@ -478,6 +442,7 @@
                                     {% endif %}
 
                                 </p>
+
 
                                 <!-- Average rating -->
 
@@ -497,6 +462,7 @@
 
                                 </p>
 
+
                                 <!-- Remove rating -->
 
                                 <button
@@ -508,11 +474,11 @@
 
                                 </button>
 
+
                                 <!-- Rating status message -->
 
                                 <p class="rating-message"
-                                   role="status">
-                                </p>
+                                   role="status"></p>
 
                             </section>
 
@@ -530,6 +496,7 @@
 
     </main>
 
+
     <!-- Footer -->
 
     <footer>
@@ -540,11 +507,17 @@
 
     </footer>
 
+
     <!-- Rating JavaScript -->
 
     <script src="{{ url_for('static', filename='ratings.js') }}"
-            defer>
-    </script>
+            defer></script>
+
+
+    <!-- Favorites JavaScript -->
+
+    <script src="{{ url_for('static', filename='favorites.js') }}"
+            defer></script>
 
 </body>
 
