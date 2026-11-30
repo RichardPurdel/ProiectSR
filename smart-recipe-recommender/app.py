@@ -36,6 +36,13 @@ from ratings import (
     get_user_ratings
 )
 
+from favorites import (
+    add_favorite,
+    remove_favorite,
+    is_favorite,
+    get_user_favorites
+)
+
 
 # =========================================
 # FLASK APPLICATION
@@ -107,6 +114,37 @@ app.register_blueprint(auth)
 
 
 # =========================================
+# RECIPE USER INFORMATION
+# =========================================
+
+def add_user_recipe_information(recipe):
+
+    recipe_id = recipe["id"]
+
+    recipe["user_rating"] = get_user_rating(
+        current_user.id,
+        recipe_id
+    )
+
+    rating_info = get_recipe_rating(recipe_id)
+
+    recipe["average_rating"] = rating_info[
+        "average_rating"
+    ]
+
+    recipe["rating_count"] = rating_info[
+        "rating_count"
+    ]
+
+    recipe["is_favorite"] = is_favorite(
+        current_user.id,
+        recipe_id
+    )
+
+    return recipe
+
+
+# =========================================
 # HOME PAGE AND RECOMMENDATIONS
 # =========================================
 
@@ -115,6 +153,7 @@ app.register_blueprint(auth)
 def index():
 
     ingredients = ""
+
     translated_ingredients = ""
 
     recommendations = []
@@ -144,8 +183,6 @@ def index():
 
             try:
 
-                # Translate ingredients into English
-
                 translated_ingredients = (
                     translate_ingredients(ingredients)
                 )
@@ -156,44 +193,33 @@ def index():
 
             else:
 
-                # Generate recipe recommendations
-
                 recommendations = recommend_recipes(
                     translated_ingredients,
                     top_n
                 )
 
-                # Add rating information to each recipe
-
                 for recipe in recommendations:
 
-                    recipe["user_rating"] = get_user_rating(
-                        current_user.id,
-                        recipe["id"]
-                    )
-
-                    rating_info = get_recipe_rating(
-                        recipe["id"]
-                    )
-
-                    recipe["average_rating"] = rating_info[
-                        "average_rating"
-                    ]
-
-                    recipe["rating_count"] = rating_info[
-                        "rating_count"
-                    ]
+                    add_user_recipe_information(recipe)
 
                 searched = True
 
     return render_template(
+
         "index.html",
+
         ingredients=ingredients,
+
         translated_ingredients=translated_ingredients,
+
         recommendations=recommendations,
+
         top_n=top_n,
+
         searched=searched,
+
         translation_error=translation_error
+
     )
 
 
@@ -208,15 +234,11 @@ def index():
 @login_required
 def rate_recipe(recipe_id):
 
-    # Validate recipe ID
-
     if not df["ID"].eq(recipe_id).any():
 
         return jsonify({
             "error": "Recipe not found."
         }), 404
-
-    # Read JSON request
 
     data = request.get_json(silent=True)
 
@@ -228,23 +250,17 @@ def rate_recipe(recipe_id):
 
     rating = data.get("rating")
 
-    # Validate rating value
-
     if type(rating) is not int or rating not in range(1, 6):
 
         return jsonify({
             "error": "Rating must be between 1 and 5."
         }), 400
 
-    # Save or update rating
-
     save_rating(
         current_user.id,
         recipe_id,
         rating
     )
-
-    # Calculate updated average rating
 
     rating_info = get_recipe_rating(recipe_id)
 
@@ -272,22 +288,16 @@ def rate_recipe(recipe_id):
 @login_required
 def remove_recipe_rating(recipe_id):
 
-    # Validate recipe ID
-
     if not df["ID"].eq(recipe_id).any():
 
         return jsonify({
             "error": "Recipe not found."
         }), 404
 
-    # Remove the current user's rating
-
     delete_rating(
         current_user.id,
         recipe_id
     )
-
-    # Recalculate average rating
 
     rating_info = get_recipe_rating(recipe_id)
 
@@ -312,8 +322,6 @@ def remove_recipe_rating(recipe_id):
 @login_required
 def my_ratings():
 
-    # Get all ratings for the current user
-
     user_ratings = get_user_ratings(
         current_user.id
     )
@@ -322,8 +330,6 @@ def my_ratings():
 
     for rating in user_ratings:
 
-        # Get recipe information from the dataset
-
         recipe = get_recipe_by_id(
             rating["recipe_id"]
         )
@@ -331,29 +337,9 @@ def my_ratings():
         if recipe is None:
             continue
 
-        # Add personal rating
-
-        recipe["user_rating"] = rating["rating"]
-
-        # Add rating creation date
+        add_user_recipe_information(recipe)
 
         recipe["rated_at"] = rating["created_at"]
-
-        # Get average recipe rating
-
-        rating_info = get_recipe_rating(
-            recipe["id"]
-        )
-
-        recipe["average_rating"] = rating_info[
-            "average_rating"
-        ]
-
-        recipe["rating_count"] = rating_info[
-            "rating_count"
-        ]
-
-        # Add recipe to the list
 
         rated_recipes.append(recipe)
 
@@ -364,6 +350,112 @@ def my_ratings():
         recipes=rated_recipes,
 
         total_ratings=len(rated_recipes)
+
+    )
+
+
+# =========================================
+# ADD RECIPE TO FAVORITES
+# =========================================
+
+@app.route(
+    "/api/favorites/<int:recipe_id>",
+    methods=["POST"]
+)
+@login_required
+def add_recipe_favorite(recipe_id):
+
+    if not df["ID"].eq(recipe_id).any():
+
+        return jsonify({
+            "error": "Recipe not found."
+        }), 404
+
+    add_favorite(
+        current_user.id,
+        recipe_id
+    )
+
+    return jsonify({
+
+        "success": True,
+
+        "is_favorite": True,
+
+        "message": "Recipe added to favorites."
+
+    })
+
+
+# =========================================
+# REMOVE RECIPE FROM FAVORITES
+# =========================================
+
+@app.route(
+    "/api/favorites/<int:recipe_id>",
+    methods=["DELETE"]
+)
+@login_required
+def remove_recipe_favorite(recipe_id):
+
+    if not df["ID"].eq(recipe_id).any():
+
+        return jsonify({
+            "error": "Recipe not found."
+        }), 404
+
+    remove_favorite(
+        current_user.id,
+        recipe_id
+    )
+
+    return jsonify({
+
+        "success": True,
+
+        "is_favorite": False,
+
+        "message": "Recipe removed from favorites."
+
+    })
+
+
+# =========================================
+# MY FAVORITES PAGE
+# =========================================
+
+@app.route("/my-favorites")
+@login_required
+def my_favorites():
+
+    user_favorites = get_user_favorites(
+        current_user.id
+    )
+
+    favorite_recipes = []
+
+    for favorite in user_favorites:
+
+        recipe = get_recipe_by_id(
+            favorite["recipe_id"]
+        )
+
+        if recipe is None:
+            continue
+
+        add_user_recipe_information(recipe)
+
+        recipe["saved_at"] = favorite["created_at"]
+
+        favorite_recipes.append(recipe)
+
+    return render_template(
+
+        "my_favorites.html",
+
+        recipes=favorite_recipes,
+
+        total_favorites=len(favorite_recipes)
 
     )
 

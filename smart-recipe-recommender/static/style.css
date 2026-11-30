@@ -1295,3 +1295,154 @@ footer p {
     }
 
 }
+/* =========================================
+   FAVORITE BUTTON
+   ========================================= */
+
+.recipe-cover {
+    position: relative;
+}
+
+.favorite-button {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 5;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    margin: 0;
+
+    background: #ffffff;
+    border: none;
+    border-radius: 50%;
+
+    cursor: pointer;
+
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.15);
+
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease;
+}
+
+.favorite-button svg {
+    width: 23px;
+    height: 23px;
+
+    fill: none;
+    stroke: #65746b;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    transition:
+        fill 0.2s ease,
+        stroke 0.2s ease;
+}
+
+.favorite-button:hover {
+    background: #fff1f2;
+    transform: scale(1.1);
+}
+
+.favorite-button:hover svg {
+    stroke: #d94a50;
+}
+
+.favorite-button.active svg {
+    fill: #d94a50;
+    stroke: #d94a50;
+}
+
+.favorite-button:focus-visible {
+    outline: 3px solid #54865b;
+    outline-offset: 3px;
+}
+
+.favorite-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+
+/* Keep similarity badge away from the heart */
+
+.recipe-cover .score {
+    left: 14px;
+    right: auto;
+    max-width: calc(100% - 80px);
+}
+
+
+/* =========================================
+   FAVORITE STATUS MESSAGES
+   ========================================= */
+
+.favorite-message {
+    font-size: 12px;
+    line-height: 1.5;
+    font-weight: 500;
+    margin: 8px 0;
+}
+
+.favorite-message:empty {
+    display: none;
+}
+
+.favorite-message.success {
+    color: #54865b;
+}
+
+.favorite-message.error {
+    color: #c0392b;
+}
+/* =========================================
+   MY FAVORITES PAGE
+   ========================================= */
+
+.my-favorites-page {
+    min-height: 75vh;
+}
+
+.my-favorites-page .empty-state {
+    padding: 50px 25px;
+    background: #ffffff;
+    border: 1px dashed #cbd8c5;
+    border-radius: 20px;
+    text-align: center;
+}
+
+.my-favorites-page .empty-state[hidden] {
+    display: none;
+}
+
+.my-favorites-page .empty-state h3 {
+    margin: 10px 0;
+    color: #244b38;
+    font-size: 23px;
+}
+
+.my-favorites-page .empty-state p {
+    max-width: 450px;
+    margin: 10px auto 25px;
+    color: #6b7568;
+    line-height: 1.7;
+}
+
+.favorite-empty-icon {
+    color: #d94a50;
+}
+
+@media (max-width: 600px) {
+
+    .my-favorites-page .empty-state {
+        padding: 35px 15px;
+    }
+
+}
