@@ -3,6 +3,11 @@ import ast
 import re
 import unicodedata
 
+from time_estimator import (
+    estimate_preparation_time,
+    format_preparation_time
+)
+
 from pathlib import Path
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -33,11 +38,32 @@ df = df.dropna(
 print("Numar retete dupa curatare:", len(df))
 
 
-# 3. Transformarea ingredientelor intr-o lista
+# 3. Calcularea timpului estimat
+
+df["Estimated_Time"] = df["Instructions"].apply(
+    estimate_preparation_time
+)
+
+TIME_BY_ID = dict(
+    zip(df["ID"], df["Estimated_Time"])
+)
+
+
+def matches_time(recipe_id, max_time=None):
+
+    value = TIME_BY_ID.get(recipe_id)
+
+    return max_time is None or (
+        pd.notna(value) and value <= max_time
+    )
+
+
+# 4. Transformarea ingredientelor intr-o lista
 
 def parse_ingredients(value):
 
     try:
+
         ingredients = ast.literal_eval(str(value))
 
         if isinstance(ingredients, list):
@@ -49,22 +75,26 @@ def parse_ingredients(value):
     return [str(value)]
 
 
-# 4. Normalizarea textului
+# 5. Normalizarea textului
 
 def clean_text(text):
 
     text = unicodedata.normalize("NFKC", str(text))
 
     # Transformarea in litere mici
+
     text = text.lower()
 
     # Eliminarea numerelor
+
     text = re.sub(r"\d+", " ", text)
 
     # Eliminarea caracterelor speciale
+
     text = re.sub(r"[^a-z\s]", " ", text)
 
     # Eliminarea unitatilor de masura
+
     text = re.sub(
         r"\b(cup|cups|tsp|tbsp|tablespoon|tablespoons|"
         r"teaspoon|teaspoons|oz|ounce|ounces|lb|lbs|"
@@ -74,6 +104,7 @@ def clean_text(text):
     )
 
     # Eliminarea termenilor nerelevanti
+
     text = re.sub(
         r"\b(chopped|sliced|diced|minced|finely|"
         r"divided|freshly|peeled|optional)\b",
@@ -82,12 +113,13 @@ def clean_text(text):
     )
 
     # Eliminarea spatiilor multiple
+
     text = re.sub(r"\s+", " ", text).strip()
 
     return text
 
 
-# 5. Preprocesarea ingredientelor
+# 6. Preprocesarea ingredientelor
 
 def preprocess_ingredients(value):
 
@@ -102,11 +134,13 @@ def preprocess_ingredients(value):
 
 
 df["Processed_Ingredients"] = (
-    df["Cleaned_Ingredients"].apply(preprocess_ingredients)
+    df["Cleaned_Ingredients"].apply(
+        preprocess_ingredients
+    )
 )
 
 
-# 6. Construirea matricei TF-IDF
+# 7. Construirea matricei TF-IDF
 
 vectorizer = TfidfVectorizer(
     stop_words="english",
@@ -117,10 +151,13 @@ tfidf_matrix = vectorizer.fit_transform(
     df["Processed_Ingredients"]
 )
 
-print("Dimensiunea matricei TF-IDF:", tfidf_matrix.shape)
+print(
+    "Dimensiunea matricei TF-IDF:",
+    tfidf_matrix.shape
+)
 
 
-# 7. Normalizarea cuvintelor pentru comparare
+# 8. Normalizarea cuvintelor pentru comparare
 
 def normalize_word(word):
 
@@ -138,6 +175,7 @@ def normalize_word(word):
         return word[:-3] + "y"
 
     if len(word) > 3 and word.endswith("s"):
+
         if not word.endswith(("ss", "us", "is")):
             return word[:-1]
 
@@ -154,7 +192,7 @@ def ingredient_tokens(ingredient):
     }
 
 
-# 8. Prelucrarea ingredientelor utilizatorului
+# 9. Prelucrarea ingredientelor utilizatorului
 
 def parse_user_ingredients(user_ingredients):
 
@@ -170,24 +208,28 @@ def parse_user_ingredients(user_ingredients):
     ]
 
 
-# 9. Verificarea ingredientelor disponibile
+# 10. Verificarea ingredientelor disponibile
 
-def ingredient_matches(recipe_ingredient, user_ingredients):
+def ingredient_matches(
+    recipe_ingredient,
+    user_ingredients
+):
 
-    recipe_tokens = ingredient_tokens(recipe_ingredient)
+    recipe_tokens = ingredient_tokens(
+        recipe_ingredient
+    )
 
     if not recipe_tokens:
         return False
 
     for user_ingredient in user_ingredients:
 
-        user_tokens = ingredient_tokens(user_ingredient)
+        user_tokens = ingredient_tokens(
+            user_ingredient
+        )
 
         if not user_tokens:
             continue
-
-        # Verificam daca toate cuvintele ingredientului
-        # introdus apar in ingredientul retetei
 
         if user_tokens.issubset(recipe_tokens):
             return True
@@ -195,7 +237,7 @@ def ingredient_matches(recipe_ingredient, user_ingredients):
     return False
 
 
-# 10. Calcularea ingredientelor disponibile si lipsa
+# 11. Calcularea ingredientelor disponibile si lipsa
 
 def calculate_ingredient_coverage(
     recipe_ingredients,
@@ -203,6 +245,7 @@ def calculate_ingredient_coverage(
 ):
 
     available_ingredients = []
+
     missing_ingredients = []
 
     for ingredient in recipe_ingredients:
@@ -222,6 +265,7 @@ def calculate_ingredient_coverage(
             missing_ingredients.append(ingredient)
 
     available_count = len(available_ingredients)
+
     missing_count = len(missing_ingredients)
 
     total_count = available_count + missing_count
@@ -247,11 +291,16 @@ def calculate_ingredient_coverage(
     }
 
 
-# 11. Content-Based Filtering
+# 12. Content-Based Filtering
 
-def recommend_recipes(user_ingredients, top_n=10):
+def recommend_recipes(
+    user_ingredients,
+    top_n=10,
+    max_time=None
+):
 
     # Preprocesarea ingredientelor introduse
+
     user_text = clean_text(user_ingredients)
 
     user_ingredients_list = parse_user_ingredients(
@@ -259,15 +308,20 @@ def recommend_recipes(user_ingredients, top_n=10):
     )
 
     # Transformarea ingredientelor intr-un vector TF-IDF
-    user_vector = vectorizer.transform([user_text])
+
+    user_vector = vectorizer.transform(
+        [user_text]
+    )
 
     # Calcularea similaritatii cosinus
+
     similarities = cosine_similarity(
         user_vector,
         tfidf_matrix
     ).flatten()
 
     # Sortarea retetelor dupa similaritate
+
     indices = similarities.argsort()[::-1]
 
     recommendations = []
@@ -279,12 +333,19 @@ def recommend_recipes(user_ingredients, top_n=10):
 
         recipe = df.iloc[index]
 
+        # Filtrarea dupa timpul disponibil
+
+        if not matches_time(recipe["ID"], max_time):
+            continue
+
         # Lista ingredientelor curatate
+
         cleaned_ingredients = parse_ingredients(
             recipe["Cleaned_Ingredients"]
         )
 
         # Calcularea ingredientelor disponibile si lipsa
+
         coverage_data = calculate_ingredient_coverage(
             cleaned_ingredients,
             user_ingredients_list
@@ -295,6 +356,10 @@ def recommend_recipes(user_ingredients, top_n=10):
             "id": int(recipe["ID"]),
 
             "title": recipe["Title"],
+
+            "formatted_time": format_preparation_time(
+                recipe["Estimated_Time"]
+            ),
 
             "ingredients": parse_ingredients(
                 recipe["Ingredients"]
@@ -326,12 +391,16 @@ def recommend_recipes(user_ingredients, top_n=10):
 
             "coverage":
                 coverage_data["coverage"]
+
         })
 
         if len(recommendations) >= top_n:
             break
 
     return recommendations
+
+
+# 13. Obtinerea unei retete dupa ID
 
 def get_recipe_by_id(recipe_id):
 
@@ -343,19 +412,31 @@ def get_recipe_by_id(recipe_id):
     recipe = recipe_rows.iloc[0]
 
     return {
+
         "id": int(recipe["ID"]),
+
         "title": recipe["Title"],
+
+        "formatted_time": format_preparation_time(
+            recipe["Estimated_Time"]
+        ),
+
         "ingredients": parse_ingredients(
             recipe["Ingredients"]
         ),
+
         "cleaned_ingredients": parse_ingredients(
             recipe["Cleaned_Ingredients"]
         ),
+
         "instructions": recipe["Instructions"],
+
         "image_name": recipe["Image_Name"]
+
     }
 
-# 12. Testarea algoritmului
+
+# 14. Testarea algoritmului
 
 if __name__ == "__main__":
 
@@ -371,13 +452,23 @@ if __name__ == "__main__":
     print("\nRECOMANDARI:\n")
 
     if not results:
-        print("Nu au fost gasite retete relevante.")
 
-    for position, recipe in enumerate(results, start=1):
+        print(
+            "Nu au fost gasite retete relevante."
+        )
 
-        print(f"{position}. {recipe['title']}")
+    for position, recipe in enumerate(
+        results,
+        start=1
+    ):
 
-        print(f"Similaritate: {recipe['score']}%")
+        print(
+            f"{position}. {recipe['title']}"
+        )
+
+        print(
+            f"Similaritate: {recipe['score']}%"
+        )
 
         print(
             f"Ingrediente disponibile: "
@@ -385,16 +476,21 @@ if __name__ == "__main__":
             f"{recipe['total_count']}"
         )
 
-        print(f"Acoperire ingrediente: {recipe['coverage']}%")
+        print(
+            f"Acoperire ingrediente: "
+            f"{recipe['coverage']}%"
+        )
 
         print("\nIngrediente disponibile:")
 
         for ingredient in recipe["available_ingredients"]:
+
             print(f"  + {ingredient}")
 
         print("\nIngrediente lipsa:")
 
         for ingredient in recipe["missing_ingredients"]:
+
             print(f"  - {ingredient}")
 
         print("-" * 60)

@@ -5,7 +5,10 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 from ratings import get_all_ratings
 
-from recommender import get_recipe_by_id
+from recommender import (
+    get_recipe_by_id,
+    matches_time
+)
 
 
 # =========================================
@@ -90,8 +93,6 @@ def find_similar_users(
             target_vector,
             other_vector
         )[0][0]
-
-        # Reduce confidence when overlap is small
 
         similarity *= (
             common_count / (common_count + 2)
@@ -215,12 +216,19 @@ def get_knn_scores(
 def recommend_knn_recipes(
     user_id,
     top_n=10,
-    k=5
+    k=5,
+    min_common=2,
+    max_time=None
 ):
 
     predictions = get_knn_scores(
+
         user_id,
-        k=k
+
+        k=k,
+
+        min_common=min_common
+
     )
 
     sorted_predictions = sorted(
@@ -232,6 +240,9 @@ def recommend_knn_recipes(
     recommendations = []
 
     for recipe_id, prediction in sorted_predictions:
+
+        if not matches_time(recipe_id, max_time):
+            continue
 
         recipe = get_recipe_by_id(recipe_id)
 

@@ -24,9 +24,7 @@ from recommender import (
 )
 
 from database import init_db
-
 from auth import auth, load_user
-
 from translator import translate_ingredients
 
 from ratings import (
@@ -103,11 +101,8 @@ else:
     if not secret_key_file.exists():
 
         secret_key_file.write_text(
-
             secrets.token_hex(32),
-
             encoding="utf-8"
-
         )
 
     app.config["SECRET_KEY"] = (
@@ -150,11 +145,8 @@ def add_user_recipe_information(recipe):
     recipe_id = recipe["id"]
 
     recipe["user_rating"] = get_user_rating(
-
         current_user.id,
-
         recipe_id
-
     )
 
     rating_info = get_recipe_rating(recipe_id)
@@ -168,11 +160,8 @@ def add_user_recipe_information(recipe):
     ]
 
     recipe["is_favorite"] = is_favorite(
-
         current_user.id,
-
         recipe_id
-
     )
 
     return recipe
@@ -185,6 +174,14 @@ def add_user_recipe_information(recipe):
 @app.route("/", methods=["GET", "POST"])
 @login_required
 def index():
+
+    max_time = request.form.get(
+        "max_time",
+        type=int
+    )
+
+    if max_time not in (15, 30, 60, 120):
+        max_time = None
 
     ingredients = ""
 
@@ -201,41 +198,28 @@ def index():
     if request.method == "POST":
 
         ingredients = request.form.get(
-
             "ingredients",
-
             ""
-
         ).strip()
 
         top_n = request.form.get(
-
             "top_n",
-
             5,
-
             type=int
-
         )
 
         top_n = max(1, min(top_n, 20))
 
         search_id = request.form.get(
-
             "search_id",
-
             type=int
-
         )
 
         if search_id is not None:
 
             previous_search = get_search_by_id(
-
                 current_user.id,
-
                 search_id
-
             )
 
             if previous_search is None:
@@ -260,11 +244,9 @@ def index():
             else:
 
                 recommendations = recommend_recipes(
-
                     translated_ingredients,
-
-                    top_n
-
+                    top_n,
+                    max_time=max_time
                 )
 
                 for recipe in recommendations:
@@ -272,11 +254,8 @@ def index():
                     add_user_recipe_information(recipe)
 
                 save_search(
-
                     current_user.id,
-
                     ingredients
-
                 )
 
                 searched = True
@@ -295,6 +274,8 @@ def index():
 
         searched=searched,
 
+        max_time=max_time,
+
         translation_error=translation_error
 
     )
@@ -308,127 +289,280 @@ def index():
 @login_required
 def for_you():
 
-    algorithm = request.args.get(
+    methods = {
 
-        "algorithm",
+        "hybrid": (
+            "Just for you",
+            "Hybrid Filtering",
+            "A mix of recommendations based on your taste."
+        ),
 
-        "hybrid"
+        "content": (
+            "Based on your favorites",
+            "Personalized Content-Based",
+            "Recipes similar to those you enjoyed or saved."
+        ),
 
-    )
+        "popularity": (
+            "Popular recipes",
+            "Popularity-Based",
+            "Explore community favorites."
+        ),
 
-    top_n = request.args.get(
+        "knn": (
+            "People with similar tastes",
+            "KNN",
+            "Explore recipes enjoyed by similar users."
+        ),
 
-        "top_n",
-
-        10,
-
-        type=int
-
-    )
-
-    top_n = max(1, min(top_n, 20))
-
-    algorithms = {
-
-        "hybrid": "Hybrid Filtering",
-
-        "content": "Personalized Content-Based",
-
-        "popularity": "Popularity-Based",
-
-        "knn": "Collaborative Filtering - KNN",
-
-        "svd": "Collaborative Filtering - SVD"
+        "svd": (
+            "Discover something new",
+            "SVD",
+            "Discover recipes using patterns in community ratings."
+        )
 
     }
 
-    if algorithm not in algorithms:
+    algorithm = request.args.get(
+        "algorithm",
+        "hybrid"
+    )
 
+    if algorithm not in methods:
         algorithm = "hybrid"
+
+    top_n = request.args.get(
+        "top_n",
+        10,
+        type=int
+    )
+
+    top_n = max(1, min(20, top_n))
+
+    max_time = request.args.get(
+        "max_time",
+        type=int
+    )
+
+    if max_time not in (15, 30, 60, 120):
+        max_time = None
+
+    show_technical = (
+        request.args.get("show_technical") == "1"
+    )
+
+    new_user = (
+
+        not get_user_ratings(current_user.id)
+
+        and not get_user_favorites(current_user.id)
+
+    )
+
+    kwargs = dict(
+        top_n=top_n,
+        max_time=max_time
+    )
+
+    functions = {
+
+        "hybrid": recommend_hybrid_recipes,
+
+        "content": recommend_personalized_recipes,
+
+        "knn": recommend_knn_recipes,
+
+        "svd": recommend_svd_recipes
+
+    }
 
     fallback_message = None
 
-    if algorithm == "content":
+    results_title = methods[algorithm][0]
 
-        recipes = recommend_personalized_recipes(
 
-            current_user.id,
+    # =====================================
+    # GENERATE RECOMMENDATIONS
+    # =====================================
 
-            top_n=top_n
-
-        )
-
-    elif algorithm == "popularity":
+    if algorithm == "popularity" or (
+        new_user and algorithm == "hybrid"
+    ):
 
         recipes = recommend_popular_recipes(
-
-            top_n=top_n
-
+            **kwargs
         )
 
-    elif algorithm == "knn":
+        results_title = "Popular recipes"
 
-        recipes = recommend_knn_recipes(
+        if new_user:
 
-            current_user.id,
-
-            top_n=top_n
-
-        )
-
-    elif algorithm == "svd":
-
-        recipes = recommend_svd_recipes(
-
-            current_user.id,
-
-            top_n=top_n
-
-        )
+            fallback_message = (
+                "We're still getting to know your taste. "
+                "Rate or save recipes to personalize "
+                "your recommendations."
+            )
 
     else:
 
-        recipes = recommend_hybrid_recipes(
-
+        recipes = functions[algorithm](
             current_user.id,
-
-            top_n=top_n
-
+            **kwargs
         )
 
-    # Cold Start fallback
+
+    # =====================================
+    # POPULARITY FALLBACK
+    # =====================================
 
     if not recipes:
 
         recipes = recommend_popular_recipes(
+            **kwargs
+        )
 
-            top_n=top_n
+        results_title = "Popular recipes"
+
+        fallback_message = (
+            "No matching recommendations from this method. "
+            "Explore community favorites instead."
+        )
+
+
+    # =====================================
+    # DISCOVERY FALLBACK
+    # =====================================
+
+    if not recipes or (
+        new_user and len(recipes) < top_n
+    ):
+
+        extra = recommend_random_recipes(
+
+            top_n=top_n - len(recipes),
+
+            excluded_ids={
+                recipe["id"]
+                for recipe in recipes
+            },
+
+            max_time=max_time
 
         )
 
-        if recipes:
+        if extra:
+
+            recipes.extend(extra)
+
+            results_title = "Recipes to explore"
 
             fallback_message = (
-                "There is not enough data for the selected "
-                "algorithm. Showing popular recipes instead."
+                "Explore recipes while we learn "
+                "more about your taste."
             )
 
-        else:
+    if not recipes:
 
-            recipes = recommend_random_recipes(
+        fallback_message = (
+            "No recipes match your selected time. "
+            "Try a longer duration."
+        )
 
-                top_n=top_n
 
-            )
-
-            fallback_message = (
-                "There are not enough ratings yet. "
-                "Discover new recipes and rate your favorites."
-            )
+    # =====================================
+    # RECIPE DISPLAY INFORMATION
+    # =====================================
 
     for recipe in recipes:
 
         add_user_recipe_information(recipe)
+
+        kind = recipe.get(
+            "recommendation_type",
+            ""
+        )
+
+        score = recipe.get("score")
+
+        if kind == "Popularity-Based":
+
+            label = "Community favorite"
+
+            reason = (
+                "Recommended based on community ratings."
+            )
+
+            display = f"★ {score:.2f}/5"
+
+        elif kind == "Cold Start - Popularity":
+
+            label = "Community favorite"
+
+            reason = (
+                "Recommended based on community ratings."
+            )
+
+            display = f"★ {1 + score * .04:.2f}/5"
+
+        elif score is None:
+
+            label = "Discover recipe"
+
+            reason = (
+                "Explore this recipe and tell us "
+                "what you think."
+            )
+
+            display = "Discover recipe"
+
+        elif kind in (
+            "Personalized Content-Based",
+            "Content-Based"
+        ):
+
+            label = "Inspired by your taste"
+
+            reason = (
+                "Similar ingredients to recipes "
+                "you enjoyed or saved."
+            )
+
+            display = f"{score:.1f}% similarity"
+
+        elif kind.startswith(
+            "Collaborative Filtering"
+        ):
+
+            label = "Picked for you"
+
+            reason = (
+                "Based on patterns in community ratings."
+            )
+
+            display = f"Predicted: {score:.2f}/5"
+
+        else:
+
+            label = "Picked for you"
+
+            reason = (
+                "Based on available taste "
+                "and community information."
+            )
+
+            display = (
+                f"{score:.1f}% recommendation score"
+            )
+
+        recipe.update(
+
+            display_type=label,
+
+            display_reason=reason,
+
+            display_score=display
+
+        )
 
     return render_template(
 
@@ -438,11 +572,17 @@ def for_you():
 
         algorithm=algorithm,
 
-        algorithms=algorithms,
+        methods=methods,
 
         top_n=top_n,
 
-        fallback_message=fallback_message
+        max_time=max_time,
+
+        show_technical=show_technical,
+
+        fallback_message=fallback_message,
+
+        results_title=results_title
 
     )
 
@@ -481,13 +621,9 @@ def rate_recipe(recipe_id):
         }), 400
 
     save_rating(
-
         current_user.id,
-
         recipe_id,
-
         rating
-
     )
 
     rating_info = get_recipe_rating(recipe_id)
@@ -523,11 +659,8 @@ def remove_recipe_rating(recipe_id):
         }), 404
 
     delete_rating(
-
         current_user.id,
-
         recipe_id
-
     )
 
     rating_info = get_recipe_rating(recipe_id)
@@ -605,11 +738,8 @@ def add_recipe_favorite(recipe_id):
         }), 404
 
     add_favorite(
-
         current_user.id,
-
         recipe_id
-
     )
 
     return jsonify({
@@ -641,11 +771,8 @@ def remove_recipe_favorite(recipe_id):
         }), 404
 
     remove_favorite(
-
         current_user.id,
-
         recipe_id
-
     )
 
     return jsonify({
@@ -736,11 +863,8 @@ def search_history():
 def remove_search(search_id):
 
     deleted = delete_search(
-
         current_user.id,
-
         search_id
-
     )
 
     if not deleted:

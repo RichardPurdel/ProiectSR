@@ -1,6 +1,7 @@
 from recommender import (
     df,
-    get_recipe_by_id
+    get_recipe_by_id,
+    matches_time
 )
 
 from personalized_recommender import (
@@ -56,7 +57,8 @@ def normalize_rating(score):
 
 def recommend_random_recipes(
     top_n=10,
-    excluded_ids=None
+    excluded_ids=None,
+    max_time=None
 ):
 
     excluded_ids = set(
@@ -64,7 +66,16 @@ def recommend_random_recipes(
     )
 
     available_recipes = df[
+
         ~df["ID"].isin(excluded_ids)
+
+        & df["ID"].map(
+            lambda rid: matches_time(
+                rid,
+                max_time
+            )
+        )
+
     ]
 
     if available_recipes.empty:
@@ -112,7 +123,8 @@ def recommend_random_recipes(
 
 def recommend_hybrid_recipes(
     user_id,
-    top_n=10
+    top_n=10,
+    max_time=None
 ):
 
     _, interacted_recipes = (
@@ -126,7 +138,9 @@ def recommend_hybrid_recipes(
 
             user_id,
 
-            top_n=100
+            top_n=100,
+
+            max_time=max_time
 
         )
     )
@@ -198,6 +212,8 @@ def recommend_hybrid_recipes(
 
             if recipe_id not in interacted_recipes
 
+            and matches_time(recipe_id, max_time)
+
         }
 
         for name, scores in algorithms.items()
@@ -223,6 +239,8 @@ def recommend_hybrid_recipes(
         return recommend_random_recipes(
 
             top_n=top_n,
+
+            max_time=max_time,
 
             excluded_ids=interacted_recipes
 
@@ -367,6 +385,8 @@ def recommend_hybrid_recipes(
             recommend_random_recipes(
 
                 top_n=remaining,
+
+                max_time=max_time,
 
                 excluded_ids=excluded
 

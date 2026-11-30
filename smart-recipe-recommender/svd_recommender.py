@@ -5,7 +5,10 @@ from collaborative_recommender import (
     build_user_item_matrix
 )
 
-from recommender import get_recipe_by_id
+from recommender import (
+    get_recipe_by_id,
+    matches_time
+)
 
 
 # =========================================
@@ -45,8 +48,6 @@ def build_svd_model(n_factors=10):
     if np.linalg.norm(values) == 0:
         return None
 
-    # Singular Value Decomposition
-
     U, singular_values, Vt = np.linalg.svd(
 
         values,
@@ -73,8 +74,6 @@ def build_svd_model(n_factors=10):
     )
 
     Vt_k = Vt[:k, :]
-
-    # Reconstruct the rating matrix
 
     reconstructed_matrix = (
         U_k @ sigma_k @ Vt_k
@@ -175,7 +174,8 @@ def get_svd_scores(
 def recommend_svd_recipes(
     user_id,
     top_n=10,
-    n_factors=10
+    n_factors=10,
+    max_time=None
 ):
 
     predictions = get_svd_scores(
@@ -195,6 +195,9 @@ def recommend_svd_recipes(
     recommendations = []
 
     for recipe_id, prediction in sorted_predictions:
+
+        if not matches_time(recipe_id, max_time):
+            continue
 
         recipe = get_recipe_by_id(recipe_id)
 

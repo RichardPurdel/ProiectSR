@@ -5,11 +5,11 @@ from sklearn.metrics.pairwise import cosine_similarity
 from recommender import (
     df,
     tfidf_matrix,
-    get_recipe_by_id
+    get_recipe_by_id,
+    matches_time
 )
 
 from ratings import get_user_ratings
-
 from favorites import get_user_favorites
 
 
@@ -141,7 +141,8 @@ def build_user_profile(recipe_weights):
 
 def recommend_personalized_recipes(
     user_id,
-    top_n=10
+    top_n=10,
+    max_time=None
 ):
 
     recipe_weights, interacted_recipes = (
@@ -177,9 +178,10 @@ def recommend_personalized_recipes(
             df.iloc[index]["ID"]
         )
 
-        # Exclude previously rated or saved recipes
-
         if recipe_id in interacted_recipes:
+            continue
+
+        if not matches_time(recipe_id, max_time):
             continue
 
         recipe = get_recipe_by_id(recipe_id)

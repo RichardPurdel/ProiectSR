@@ -1,9 +1,19 @@
 from database import get_db_connection
 
-from recommender import get_recipe_by_id
+from recommender import (
+    get_recipe_by_id,
+    matches_time
+)
 
 
-def get_popularity_scores(excluded_ids=None, m=5):
+# =========================================
+# POPULARITY SCORES
+# =========================================
+
+def get_popularity_scores(
+    excluded_ids=None,
+    m=5
+):
 
     excluded_ids = set(excluded_ids or [])
 
@@ -57,9 +67,14 @@ def get_popularity_scores(excluded_ids=None, m=5):
         connection.close()
 
 
+# =========================================
+# POPULAR RECOMMENDATIONS
+# =========================================
+
 def recommend_popular_recipes(
     top_n=10,
-    excluded_ids=None
+    excluded_ids=None,
+    max_time=None
 ):
 
     scores = get_popularity_scores(
@@ -75,6 +90,9 @@ def recommend_popular_recipes(
     recommendations = []
 
     for recipe_id, score in sorted_recipes:
+
+        if not matches_time(recipe_id, max_time):
+            continue
 
         recipe = get_recipe_by_id(recipe_id)
 

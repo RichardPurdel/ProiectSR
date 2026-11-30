@@ -3,7 +3,6 @@
 
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
@@ -15,13 +14,9 @@
 
 <body>
 
-    <!-- Navigation -->
-
     {% include "navbar.html" %}
 
     <main>
-
-        <!-- Hero section -->
 
         <section class="hero">
 
@@ -38,9 +33,6 @@
             </p>
 
         </section>
-
-
-        <!-- Search section -->
 
         <section class="search-section" id="search">
 
@@ -67,9 +59,7 @@
                 {% if translation_error %}
 
                     <div class="auth-alert error" role="alert">
-
                         {{ translation_error }}
-
                     </div>
 
                 {% endif %}
@@ -86,22 +76,64 @@
 
                 {% endif %}
 
-                <label for="top_n">
-                    Number of recommendations
-                </label>
+                <div class="search-filter-grid">
 
-                <select name="top_n" id="top_n">
+                    <div class="time-filter">
 
-                    {% for n in [5, 10, 15, 20] %}
+                        <label for="top_n">
+                            Number of recommendations
+                        </label>
 
-                        <option value="{{ n }}"
-                            {% if top_n == n %}selected{% endif %}>
-                            {{ n }} recipes
-                        </option>
+                        <select name="top_n" id="top_n">
 
-                    {% endfor %}
+                            {% for n in [5, 10, 15, 20] %}
 
-                </select>
+                                <option value="{{ n }}"
+                                    {% if top_n == n %}selected{% endif %}>
+
+                                    {{ n }} recipes
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <div class="time-filter">
+
+                        <label for="max_time">
+                            Available time
+                        </label>
+
+                        <select name="max_time" id="max_time">
+
+                            <option value="">
+                                Any time
+                            </option>
+
+                            {% for minutes in [15, 30, 60, 120] %}
+
+                                <option value="{{ minutes }}"
+                                    {% if max_time == minutes %}selected{% endif %}>
+
+                                    Up to {{ minutes }} minutes
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <p class="time-note">
+                    Estimated time is based on durations mentioned
+                    in the recipe instructions. Actual time may vary.
+                </p>
 
                 <button type="submit">
                     Find my recipes
@@ -131,21 +163,29 @@
                     <p>
                         {{ recommendations|length }}
                         recipes matching your ingredients.
+
+                        {% if max_time %}
+                            Estimated duration:
+                            up to {{ max_time }} minutes.
+                        {% endif %}
                     </p>
 
                 </div>
 
             </div>
 
-
-            <!-- No recommendations -->
-
             {% if not recommendations %}
 
                 <div class="empty-state">
 
                     No matching recipes found.
-                    Try adding different ingredients.
+
+                    {% if max_time %}
+                        Try selecting a longer cooking time
+                        or adding different ingredients.
+                    {% else %}
+                        Try adding different ingredients.
+                    {% endif %}
 
                 </div>
 
@@ -174,13 +214,8 @@
                                 onerror="this.remove()">
 
                             <span class="score">
-
                                 {{ recipe.score }}% similarity
-
                             </span>
-
-
-                            <!-- Favorite button -->
 
                             <button
                                 type="button"
@@ -215,18 +250,45 @@
                         <div class="recipe-content">
 
                             <span class="recipe-number">
-
                                 RECOMMENDATION #{{ loop.index }}
-
                             </span>
 
                             <h3>{{ recipe.title }}</h3>
 
+
+                            <!-- Estimated cooking time -->
+
+                            <div class="recipe-time">
+
+                                <svg viewBox="0 0 24 24"
+                                     width="18"
+                                     height="18"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="2"
+                                     aria-hidden="true">
+
+                                    <circle cx="12"
+                                            cy="12"
+                                            r="10">
+                                    </circle>
+
+                                    <path d="M12 6v6l4 2"></path>
+
+                                </svg>
+
+                                <span>
+                                    Estimated total time:
+                                    <strong>
+                                        {{ recipe.formatted_time | default('Time unavailable', true) }}
+                                    </strong>
+                                </span>
+
+                            </div>
+
+
                             <p class="favorite-message"
                                role="status"></p>
-
-
-                            <!-- Similarity score -->
 
                             <progress
                                 class="progress"
@@ -275,13 +337,15 @@
 
                                         <span class="available-badge">
 
-                                            ✓ {{ recipe.available_count }} available
+                                            ✓ {{ recipe.available_count }}
+                                            available
 
                                         </span>
 
                                         <span class="missing-badge">
 
-                                            {{ recipe.missing_count }} missing
+                                            {{ recipe.missing_count }}
+                                            missing
 
                                         </span>
 
@@ -377,33 +441,26 @@
                             </details>
 
 
-                            <!-- Cooking instructions -->
+                            <!-- Instructions -->
 
                             <details>
 
-                                <summary>
-                                    Cooking instructions
-                                </summary>
+                                <summary>Cooking instructions</summary>
 
                                 <p class="instructions">
-
                                     {{ recipe.instructions }}
-
                                 </p>
 
                             </details>
 
 
-                            <!-- Recipe ratings -->
+                            <!-- Rating system -->
 
                             <section
                                 class="rating-box"
                                 data-rating-url="{{ url_for('rate_recipe', recipe_id=recipe.id) }}">
 
                                 <h4>Rate this recipe</h4>
-
-
-                                <!-- Rating stars -->
 
                                 <div class="rating-stars"
                                      role="group"
@@ -426,14 +483,12 @@
 
                                 </div>
 
-
-                                <!-- Personal rating -->
-
                                 <p class="personal-rating">
 
                                     {% if recipe.user_rating %}
 
-                                        Your rating: {{ recipe.user_rating }}/5
+                                        Your rating:
+                                        {{ recipe.user_rating }}/5
 
                                     {% else %}
 
@@ -442,9 +497,6 @@
                                     {% endif %}
 
                                 </p>
-
-
-                                <!-- Average rating -->
 
                                 <p class="average-rating">
 
@@ -462,9 +514,6 @@
 
                                 </p>
 
-
-                                <!-- Remove rating -->
-
                                 <button
                                     type="button"
                                     class="remove-rating"
@@ -473,9 +522,6 @@
                                     Remove rating
 
                                 </button>
-
-
-                                <!-- Rating status message -->
 
                                 <p class="rating-message"
                                    role="status"></p>
@@ -496,9 +542,6 @@
 
     </main>
 
-
-    <!-- Footer -->
-
     <footer>
 
         <strong>SmartRecipe.</strong>
@@ -507,14 +550,8 @@
 
     </footer>
 
-
-    <!-- Rating JavaScript -->
-
     <script src="{{ url_for('static', filename='ratings.js') }}"
             defer></script>
-
-
-    <!-- Favorites JavaScript -->
 
     <script src="{{ url_for('static', filename='favorites.js') }}"
             defer></script>
