@@ -2,7 +2,6 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
 
     <meta name="viewport"
@@ -12,7 +11,6 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
-
 </head>
 
 <body>
@@ -20,7 +18,6 @@
     {% include "navbar.html" %}
 
     <main class="personalized-page">
-
 
         <!-- Page header -->
 
@@ -63,9 +60,6 @@
 
                 <div class="preference-summary-grid">
 
-
-                    <!-- Dietary preference -->
-
                     {% if preferences.diet != "No preference" %}
 
                         <div class="preference-summary-item">
@@ -75,21 +69,14 @@
                             </span>
 
                             <div>
-
                                 <small>Dietary preference</small>
-
-                                <strong>
-                                    {{ preferences.diet }}
-                                </strong>
-
+                                <strong>{{ preferences.diet }}</strong>
                             </div>
 
                         </div>
 
                     {% endif %}
 
-
-                    <!-- Favorite cuisines -->
 
                     {% if preferences.cuisines %}
 
@@ -100,21 +87,17 @@
                             </span>
 
                             <div>
-
                                 <small>Favorite cuisines</small>
 
                                 <strong>
                                     {{ preferences.cuisines | join(', ') }}
                                 </strong>
-
                             </div>
 
                         </div>
 
                     {% endif %}
 
-
-                    <!-- Preferred ingredients -->
 
                     {% if preferences.preferred_ingredients %}
 
@@ -125,21 +108,17 @@
                             </span>
 
                             <div>
-
                                 <small>Preferred ingredients</small>
 
                                 <strong>
                                     {{ preferences.preferred_ingredients | join(', ') }}
                                 </strong>
-
                             </div>
 
                         </div>
 
                     {% endif %}
 
-
-                    <!-- Excluded ingredients -->
 
                     {% if preferences.excluded_ingredients %}
 
@@ -150,21 +129,17 @@
                             </span>
 
                             <div>
-
                                 <small>Excluded ingredients</small>
 
                                 <strong>
                                     {{ preferences.excluded_ingredients | join(', ') }}
                                 </strong>
-
                             </div>
 
                         </div>
 
                     {% endif %}
 
-
-                    <!-- Cooking experience -->
 
                     {% if preferences.experience != "No preference" %}
 
@@ -175,21 +150,17 @@
                             </span>
 
                             <div>
-
                                 <small>Cooking experience</small>
 
                                 <strong>
                                     {{ preferences.experience }}
                                 </strong>
-
                             </div>
 
                         </div>
 
                     {% endif %}
 
-
-                    <!-- Available time -->
 
                     {% if preferences.max_time != "any" %}
 
@@ -200,13 +171,11 @@
                             </span>
 
                             <div>
-
                                 <small>Available cooking time</small>
 
                                 <strong>
                                     Up to {{ preferences.max_time }} minutes
                                 </strong>
-
                             </div>
 
                         </div>
@@ -216,13 +185,11 @@
                 </div>
 
                 <p class="preference-disclaimer">
-
                     Dietary compatibility, cuisine and cooking
                     difficulty are estimated from recipe data.
                     Always check the full ingredient list,
                     especially if you have allergies or
                     food intolerances.
-
                 </p>
 
             </section>
@@ -236,15 +203,75 @@
 
             <form method="GET"
                   action="{{ url_for('for_you') }}"
-                  class="algorithm-form">
+                  class="algorithm-form"
+                  id="recommendation-form">
 
                 <h2>Find your next favorite recipe</h2>
 
                 <p class="algorithm-description">
-
                     Choose how you would like to discover new recipes.
-
                 </p>
+
+
+                <!-- Available methods summary -->
+
+                {% set available_count =
+                    available_methods.values()
+                    | select
+                    | list
+                    | length
+                %}
+
+                <div class="method-availability-summary">
+
+                    <div class="availability-summary-content">
+
+                        <span class="availability-summary-icon">
+                            ✨
+                        </span>
+
+                        <div>
+
+                            <strong>
+                                {{ available_count }} of
+                                {{ methods | length }}
+                                recommendation methods available
+                            </strong>
+
+                            <p>
+
+                                {% if new_user %}
+
+                                    Start discovering recipes.
+                                    Rate and save your favorites
+                                    to unlock more personalized methods.
+
+                                {% else %}
+
+                                    Recommendation methods become available
+                                    as we learn more about your taste
+                                    and community interactions.
+
+                                {% endif %}
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="availability-progress">
+
+                        <progress
+                            class="availability-progress-fill"
+                            value="{{ available_count }}"
+                            max="{{ methods | length }}"
+                            aria-label="Available recommendation methods">
+                        </progress>
+
+                    </div>
+
+                </div>
 
 
                 <!-- Algorithm selection cards -->
@@ -258,58 +285,105 @@
                     <div class="method-grid">
 
                         {% set icons = {
-
                             'hybrid': '✨',
-
                             'preference': '✓',
-
                             'content': '♡',
-
                             'popularity': '★',
-
                             'knn': '♧',
-
                             'svd': '✧'
-
                         } %}
 
                         {% for key, method in methods.items() %}
 
-                            <label class="method-card">
+                            {% set is_available =
+                                available_methods.get(key, false)
+                            %}
+
+                            <label class="method-card{% if not is_available %} method-unavailable{% endif %}">
 
                                 <input
                                     type="radio"
                                     name="algorithm"
                                     value="{{ key }}"
-                                    {% if algorithm == key %}checked{% endif %}>
+                                    {% if algorithm == key and is_available %}
+                                        checked
+                                    {% endif %}
+                                    {% if not is_available %}
+                                        disabled
+                                        aria-describedby="method-reason-{{ key }}"
+                                    {% endif %}>
 
                                 <span class="method-card-content">
 
-                                    <span class="method-icon">
+                                    <span class="method-card-top">
 
-                                        {{ icons[key] }}
+                                        <span class="method-icon">
+                                            {{ icons[key] }}
+                                        </span>
+
+                                        {% if is_available %}
+
+                                            <span class="method-status method-status-available">
+                                                Available
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="method-status method-status-locked">
+
+                                                <svg viewBox="0 0 24 24"
+                                                     width="14"
+                                                     height="14"
+                                                     fill="none"
+                                                     stroke="currentColor"
+                                                     stroke-width="2"
+                                                     aria-hidden="true">
+
+                                                    <rect x="3"
+                                                          y="11"
+                                                          width="18"
+                                                          height="11"
+                                                          rx="2">
+                                                    </rect>
+
+                                                    <path d="M7 11V7a5 5 0 0 1 10 0v4">
+                                                    </path>
+
+                                                </svg>
+
+                                                Locked
+
+                                            </span>
+
+                                        {% endif %}
 
                                     </span>
 
                                     <strong>
-
                                         {{ method[0] }}
-
                                     </strong>
 
                                     <span class="method-description">
-
                                         {{ method[2] }}
-
                                     </span>
 
-                                    <small
-                                        class="technical-detail"
-                                        {% if not show_technical %}hidden{% endif %}>
+                                    <small class="technical-detail"
+                                           {% if not show_technical %}hidden{% endif %}>
 
                                         {{ method[1] }}
 
                                     </small>
+
+                                    {% if not is_available %}
+
+                                        <span class="method-unavailable-reason"
+                                              id="method-reason-{{ key }}">
+
+                                            {{ unavailable_messages[key] }}
+
+                                        </span>
+
+                                    {% endif %}
 
                                 </span>
 
@@ -329,9 +403,7 @@
                     <div class="algorithm-field time-filter">
 
                         <label for="max_time">
-
                             Available time
-
                         </label>
 
                         <select name="max_time"
@@ -370,9 +442,7 @@
                     <div class="algorithm-field">
 
                         <label for="top_n">
-
                             Number of recipes
-
                         </label>
 
                         <select name="top_n"
@@ -429,11 +499,31 @@
 
 
                 <button class="algorithm-submit"
-                        type="submit">
+                        id="recommendation-submit"
+                        type="submit"
+                        {% if not available_methods.get(algorithm, false) %}
+                            disabled
+                        {% endif %}>
 
                     Find my recommendations
 
                 </button>
+
+                {% if available_count == 0 %}
+
+                    <p class="no-methods-message">
+
+                        No recommendation methods are available yet.
+                        You can still discover recipes by searching
+                        for your available ingredients.
+
+                        <a href="{{ url_for('index') }}#search">
+                            Find recipes
+                        </a>
+
+                    </p>
+
+                {% endif %}
 
             </form>
 
@@ -447,9 +537,7 @@
             <div class="results-header">
 
                 <span class="eyebrow">
-
                     {{ methods[algorithm][0] | upper }}
-
                 </span>
 
                 <h2>{{ results_title }}</h2>
@@ -479,13 +567,21 @@
 
                     <strong>
 
-                        {% if active_preferences %}
+                        {% if not available_methods.get(algorithm, false) %}
 
-                            Personalized recommendations
+                            Recommendation method unavailable
+
+                        {% elif not recipes %}
+
+                            No matching recommendations
+
+                        {% elif new_user %}
+
+                            Getting to know your taste
 
                         {% else %}
 
-                            Discover something new
+                            Recommendation information
 
                         {% endif %}
 
@@ -510,10 +606,17 @@
 
                     <p>
 
-                        {% if active_preferences %}
+                        {% if not available_methods.get(algorithm, false) %}
 
-                            No recipes match your current
-                            preferences and selected filters.
+                            {{ unavailable_messages[algorithm] }}
+
+                            You can select another available method
+                            or discover recipes using your ingredients.
+
+                        {% elif active_preferences %}
+
+                            This method could not find recipes
+                            matching your current preferences and filters.
 
                             You can also search for recipes
                             using your available ingredients.
@@ -568,9 +671,7 @@
                             <!-- Recommendation score -->
 
                             <span class="score">
-
                                 {{ recipe.display_score }}
-
                             </span>
 
 
@@ -597,7 +698,6 @@
                                         l7.78-7.78
                                         1.06-1.06
                                         a5.5 5.5 0 0 0 0-7.78z">
-
                                     </path>
 
                                 </svg>
@@ -610,9 +710,7 @@
                         <div class="recipe-content">
 
                             <span class="recipe-number">
-
                                 RECOMMENDATION #{{ loop.index }}
-
                             </span>
 
                             <h3>{{ recipe.title }}</h3>
@@ -644,9 +742,7 @@
                                     Estimated total time:
 
                                     <strong>
-
                                         {{ recipe.formatted_time | default('Time unavailable', true) }}
-
                                     </strong>
 
                                 </span>
@@ -663,9 +759,7 @@
                                     <span>Estimated difficulty:</span>
 
                                     <strong>
-
                                         {{ recipe.difficulty }}
-
                                     </strong>
 
                                 </div>
@@ -680,9 +774,7 @@
                             <!-- Recommendation label -->
 
                             <span class="algorithm-tag">
-
                                 {{ recipe.display_type }}
-
                             </span>
 
 
@@ -693,9 +785,7 @@
                                 <strong>Why this recipe?</strong>
 
                                 <p>
-
                                     {{ recipe.display_reason }}
-
                                 </p>
 
                             </div>
@@ -709,18 +799,14 @@
                                 <strong>Recommendation method</strong>
 
                                 <p>
-
                                     {{ recipe.recommendation_type }}
-
                                 </p>
 
                                 {% if recipe.score is not none %}
 
                                     <p>
-
                                         Algorithm score:
-                                        {{ recipe.score }}
-
+                                        {{ recipe.display_score }}
                                     </p>
 
                                 {% endif %}
@@ -730,11 +816,7 @@
 
                                 {% if recipe.recommendation_type == "Preference-Based" %}
 
-                                    <p>
-
-                                        Ranking criteria:
-
-                                    </p>
+                                    <p>Base ranking weights:</p>
 
                                     <ul>
 
@@ -753,18 +835,66 @@
                                     </ul>
 
                                     <p>
-
                                         Weights are adjusted when
                                         some preferences are not selected.
-
                                     </p>
 
                                     <p>
-
                                         Dietary preferences, excluded
                                         ingredients and available time
                                         are applied as filters.
+                                    </p>
 
+                                {% endif %}
+
+
+                                <!-- Content-Based algorithm -->
+
+                                {% if recipe.recommendation_type in ["Personalized Content-Based", "Content-Based"] %}
+
+                                    <p>
+                                        TF-IDF and cosine similarity
+                                        are used to compare recipes
+                                        with your personalized taste profile.
+                                    </p>
+
+                                {% endif %}
+
+
+                                <!-- Popularity-Based algorithm -->
+
+                                {% if recipe.recommendation_type == "Popularity-Based" %}
+
+                                    <p>
+                                        Recipes are ranked using a weighted
+                                        rating that considers both their
+                                        average rating and number of ratings.
+                                    </p>
+
+                                {% endif %}
+
+
+                                <!-- KNN algorithm -->
+
+                                {% if recipe.recommendation_type == "Collaborative Filtering - KNN" %}
+
+                                    <p>
+                                        Your predicted rating is calculated
+                                        using ratings from users with
+                                        similar preferences.
+                                    </p>
+
+                                {% endif %}
+
+
+                                <!-- SVD algorithm -->
+
+                                {% if recipe.recommendation_type == "Collaborative Filtering - SVD" %}
+
+                                    <p>
+                                        Matrix factorization identifies
+                                        latent patterns in user ratings
+                                        to predict your interest in recipes.
                                     </p>
 
                                 {% endif %}
@@ -774,6 +904,10 @@
 
                                 {% if recipe.sources is defined %}
 
+                                    <p class="hybrid-detail-heading">
+                                        Contributing algorithms
+                                    </p>
+
                                     <div class="algorithm-sources">
 
                                         {% for source in recipe.sources %}
@@ -781,6 +915,153 @@
                                             <span>{{ source }}</span>
 
                                         {% endfor %}
+
+                                    </div>
+
+                                {% endif %}
+
+
+                                <!-- Hybrid score calculation -->
+
+                                {% if recipe.recommendation_type == "Hybrid Filtering"
+                                      and recipe.score_details is defined %}
+
+                                    <div class="hybrid-score-details">
+
+                                        <h4>Hybrid score calculation</h4>
+
+                                        <p class="hybrid-score-description">
+                                            The weights of available algorithms
+                                            are normalized to a total of 100%.
+                                        </p>
+
+                                        <div class="hybrid-table-wrapper">
+
+                                            <table class="hybrid-score-table">
+
+                                                <thead>
+
+                                                    <tr>
+                                                        <th scope="col">Method</th>
+                                                        <th scope="col">Score</th>
+                                                        <th scope="col">Weight</th>
+                                                        <th scope="col">Contribution</th>
+                                                    </tr>
+
+                                                </thead>
+
+                                                <tbody>
+
+                                                    {% for detail in recipe.score_details %}
+
+                                                        <tr>
+
+                                                            <td>
+                                                                {{ detail.algorithm }}
+                                                            </td>
+
+                                                            <td>
+
+                                                                {% if detail.score is not none %}
+
+                                                                    {{ "%.2f" | format(detail.score) }}%
+
+                                                                {% else %}
+
+                                                                    N/A
+
+                                                                {% endif %}
+
+                                                            </td>
+
+                                                            <td>
+                                                                {{ "%.2f" | format(detail.weight) }}%
+                                                            </td>
+
+                                                            <td>
+                                                                {{ "%.2f" | format(detail.contribution) }} pp
+                                                            </td>
+
+                                                        </tr>
+
+                                                    {% endfor %}
+
+                                                </tbody>
+
+                                                <tfoot>
+
+                                                    <tr>
+
+                                                        <th scope="row"
+                                                            colspan="3">
+
+                                                            Final Hybrid score
+
+                                                        </th>
+
+                                                        <td>
+                                                            {{ "%.2f" | format(recipe.score) }}%
+                                                        </td>
+
+                                                    </tr>
+
+                                                </tfoot>
+
+                                            </table>
+
+                                        </div>
+
+
+                                        <!-- Contribution visualization -->
+
+                                        <div class="hybrid-contributions">
+
+                                            {% for detail in recipe.score_details %}
+
+                                                <div class="hybrid-contribution-item">
+
+                                                    <div class="hybrid-contribution-label">
+
+                                                        <span>
+                                                            {{ detail.algorithm }}
+                                                        </span>
+
+                                                        <strong>
+                                                            {{ "%.2f" | format(detail.contribution) }} pp
+                                                        </strong>
+
+                                                    </div>
+
+                                                    <div class="hybrid-contribution-track">
+
+                                                        <progress
+                                                            class="hybrid-contribution-fill contribution-{{ loop.index }}"
+                                                            value="{{ detail.contribution }}"
+                                                            max="100"
+                                                            aria-label="{{ detail.algorithm }} contribution">
+                                                        </progress>
+
+                                                    </div>
+
+                                                </div>
+
+                                            {% endfor %}
+
+                                        </div>
+
+                                        <p class="hybrid-score-note">
+
+                                            Each contribution is calculated
+                                            by multiplying the normalized
+                                            algorithm score by its weight.
+
+                                            Missing predictions contribute zero.
+                                            At least two methods must contribute
+                                            positively to a Hybrid recommendation.
+
+                                            Displayed values are rounded.
+
+                                        </p>
 
                                     </div>
 
@@ -815,9 +1096,7 @@
                                 <summary>Cooking instructions</summary>
 
                                 <p class="instructions">
-
                                     {{ recipe.instructions }}
-
                                 </p>
 
                             </details>
@@ -926,9 +1205,11 @@
             defer></script>
 
 
-    <!-- Technical details visibility -->
-
     <script>
+
+        // =========================================
+        // TECHNICAL DETAILS VISIBILITY
+        // =========================================
 
         const technicalToggle = document.getElementById(
             "show_technical"
@@ -952,6 +1233,61 @@
         );
 
         updateTechnicalDetails();
+
+
+        // =========================================
+        // RECOMMENDATION METHOD SELECTION
+        // =========================================
+
+        const recommendationForm = document.getElementById(
+            "recommendation-form"
+        );
+
+        const recommendationSubmit = document.getElementById(
+            "recommendation-submit"
+        );
+
+        const availableRadios = recommendationForm.querySelectorAll(
+            'input[name="algorithm"]:not(:disabled)'
+        );
+
+        function updateRecommendationButton() {
+
+            const selectedMethod = recommendationForm.querySelector(
+                'input[name="algorithm"]:checked:not(:disabled)'
+            );
+
+            recommendationSubmit.disabled = !selectedMethod;
+
+        }
+
+        availableRadios.forEach(radio => {
+
+            radio.addEventListener(
+                "change",
+                updateRecommendationButton
+            );
+
+        });
+
+        recommendationForm.addEventListener(
+            "submit",
+            event => {
+
+                const selectedMethod = recommendationForm.querySelector(
+                    'input[name="algorithm"]:checked:not(:disabled)'
+                );
+
+                if (!selectedMethod) {
+
+                    event.preventDefault();
+
+                }
+
+            }
+        );
+
+        updateRecommendationButton();
 
     </script>
 

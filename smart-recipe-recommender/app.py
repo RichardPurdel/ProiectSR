@@ -20,7 +20,8 @@ from flask_login import (
 from recommender import (
     recommend_recipes,
     get_recipe_by_id,
-    df
+    df,
+    matches_time
 )
 
 from database import init_db
@@ -55,20 +56,22 @@ from personalized_recommender import (
 )
 
 from popularity_recommender import (
-    recommend_popular_recipes
+    recommend_popular_recipes,
+    get_popularity_scores
 )
 
 from collaborative_recommender import (
-    recommend_knn_recipes
+    recommend_knn_recipes,
+    get_knn_scores
 )
 
 from svd_recommender import (
-    recommend_svd_recipes
+    recommend_svd_recipes,
+    get_svd_scores
 )
 
 from hybrid_recommender import (
-    recommend_hybrid_recipes,
-    recommend_random_recipes
+    recommend_hybrid_recipes
 )
 
 from preferences import get_user_preferences
@@ -80,8 +83,6 @@ from preference_recommender import (
     matches_excluded_ingredients,
     get_effective_max_time
 )
-
-from recommender import matches_time
 
 
 # =========================================
@@ -229,6 +230,99 @@ def filter_recipes_by_preferences(
         filtered_recipes.append(recipe)
 
     return filtered_recipes
+
+
+# =========================================
+# AVAILABLE RECOMMENDATION METHODS
+# =========================================
+
+def get_available_methods(
+    user_id,
+    active_preferences,
+    user_ratings,
+    user_favorites
+):
+
+    has_positive_interactions = (
+        bool(user_favorites)
+        or any(
+            rating["rating"] >= 4
+            for rating in user_ratings
+        )
+    )
+
+    # Popularity-Based requires community ratings.
+
+    popularity_available = bool(
+        get_popularity_scores()
+    )
+
+    # Content-Based requires positive interactions
+    # and valid recommendations.
+
+    content_available = (
+        has_positive_interactions
+        and bool(
+            recommend_personalized_recipes(
+                user_id,
+                top_n=1
+            )
+        )
+    )
+
+    # KNN requires shared ratings and
+    # valid predictions from similar users.
+
+    knn_available = (
+        len(user_ratings) >= 2
+        and bool(
+            get_knn_scores(user_id)
+        )
+    )
+
+    # SVD requires sufficient rating data
+    # and valid predictions.
+
+    svd_available = (
+        len(user_ratings) >= 2
+        and bool(
+            get_svd_scores(user_id)
+        )
+    )
+
+    available = {
+
+        "preference": active_preferences,
+
+        "popularity": popularity_available,
+
+        "content": content_available,
+
+        "knn": knn_available,
+
+        "svd": svd_available
+
+    }
+
+    # Hybrid requires at least one personalized
+    # method and at least two available methods.
+
+    has_personalized_method = any([
+
+        content_available,
+
+        knn_available,
+
+        svd_available
+
+    ])
+
+    available["hybrid"] = (
+        has_personalized_method
+        and sum(available.values()) >= 2
+    )
+
+    return available
 
 
 # =========================================
@@ -387,7 +481,7 @@ def for_you():
     }
 
     # =====================================
-    # AVAILABLE RECOMMENDATION METHODS
+    # RECOMMENDATION METHODS
     # =====================================
 
     methods = {
@@ -430,14 +524,107 @@ def for_you():
 
     }
 
+    # =====================================
+    # CHECK METHOD AVAILABILITY
+    # =====================================
+
+    available_methods = get_available_methods(
+
+        user_id,
+
+        active_preferences,
+
+        user_ratings,
+
+        user_favorites
+
+    )
+
+    unavailable_messages = {
+
+        "hybrid": (
+            "Rate and save recipes to unlock "
+            "hybrid recommendations."
+        ),
+
+        "preference": (
+            "Complete your preferences to receive "
+            "preference-based recommendations."
+        ),
+
+        "content": (
+            "Rate or save recipes you enjoy to unlock "
+            "personalized content-based recommendations."
+        ),
+
+        "popularity": (
+            "There are not enough community ratings yet."
+        ),
+
+        "knn": (
+            "More shared ratings with other users "
+            "are needed to unlock this method."
+        ),
+
+        "svd": (
+            "More personal and community ratings "
+            "are needed to unlock this method."
+        )
+
+    }
+
+    # =====================================
+    # DEFAULT RECOMMENDATION METHOD
+    # =====================================
+
+    if available_methods["hybrid"]:
+
+        default_algorithm = "hybrid"
+
+    elif available_methods["preference"]:
+
+        default_algorithm = "preference"
+
+    elif available_methods["popularity"]:
+
+        default_algorithm = "popularity"
+
+    else:
+
+        default_algorithm = next(
+
+            (
+                key
+
+                for key, available
+                in available_methods.items()
+
+                if available
+            ),
+
+            "popularity"
+
+        )
+
     algorithm = request.args.get(
         "algorithm",
-        "hybrid"
+        default_algorithm
     )
 
     if algorithm not in methods:
 
-        algorithm = "hybrid"
+        algorithm = default_algorithm
+
+    # An unavailable Hybrid request from onboarding
+    # is redirected logically to a cold-start method.
+
+    if new_user and algorithm == "hybrid":
+
+        algorithm = default_algorithm
+
+    # =====================================
+    # RECOMMENDATION PARAMETERS
+    # =====================================
 
     top_n = request.args.get(
         "top_n",
@@ -465,21 +652,30 @@ def for_you():
     if active_preferences:
 
         effective_max_time = get_effective_max_time(
+
             preferences["max_time"],
+
             max_time
+
         )
 
     kwargs = dict(
+
         top_n=top_n,
+
         max_time=effective_max_time
+
     )
 
     # Retrieve additional candidates when
     # dietary filters must be applied.
 
     candidate_kwargs = dict(
+
         top_n=100 if active_preferences else top_n,
+
         max_time=effective_max_time
+
     )
 
     functions = {
@@ -501,58 +697,49 @@ def for_you():
     recipes = []
 
     # =====================================
-    # COLD START - PREFERENCE BASED
+    # UNAVAILABLE METHOD
     # =====================================
 
-    if algorithm == "preference" or (
-        new_user
-        and algorithm == "hybrid"
-        and active_preferences
-    ):
+    if not available_methods[algorithm]:
 
-        if active_preferences:
+        fallback_message = unavailable_messages[
+            algorithm
+        ]
 
-            recipes = recommend_preference_recipes(
+    # =====================================
+    # PREFERENCE-BASED
+    # =====================================
 
-                user_id=user_id,
+    elif algorithm == "preference":
 
-                excluded_ids=interacted_ids,
+        recipes = recommend_preference_recipes(
 
-                **kwargs
+            user_id=user_id,
 
-            )
+            excluded_ids=interacted_ids,
 
-            results_title = (
-                "Recipes matching your preferences"
-            )
+            **kwargs
 
-            if new_user:
+        )
 
-                fallback_message = (
-                    "Your recommendations are based on "
-                    "the preferences you selected during "
-                    "your first login. Rate and save recipes "
-                    "to make future recommendations even "
-                    "more personalized."
-                )
+        results_title = (
+            "Recipes matching your preferences"
+        )
 
-        else:
+        if new_user and recipes:
 
             fallback_message = (
-                "You have not selected any active "
-                "preferences. Explore community favorites "
-                "while we learn more about your taste."
+                "These recommendations are based on "
+                "your selected preferences. Rate and save "
+                "recipes to unlock more personalized "
+                "recommendation methods."
             )
 
     # =====================================
-    # COLD START - POPULARITY BASED
+    # POPULARITY-BASED
     # =====================================
 
-    elif algorithm == "popularity" or (
-        new_user
-        and algorithm == "hybrid"
-        and not active_preferences
-    ):
+    elif algorithm == "popularity":
 
         recipes = recommend_popular_recipes(
             **candidate_kwargs
@@ -560,17 +747,16 @@ def for_you():
 
         results_title = "Popular recipes"
 
-        if new_user:
+        if new_user and recipes:
 
             fallback_message = (
-                "We're still getting to know your taste. "
                 "These recommendations are based on "
-                "community ratings. Rate or save recipes "
-                "to personalize your recommendations."
+                "community ratings. Rate and save recipes "
+                "to help us learn more about your taste."
             )
 
     # =====================================
-    # OTHER RECOMMENDATION ALGORITHMS
+    # CONTENT-BASED, KNN, SVD AND HYBRID
     # =====================================
 
     else:
@@ -602,126 +788,49 @@ def for_you():
     recipes = recipes[:top_n]
 
     # =====================================
-    # PREFERENCE FALLBACK
-    # =====================================
-
-    if not recipes and active_preferences:
-
-        recipes = recommend_preference_recipes(
-
-            user_id=user_id,
-
-            excluded_ids=interacted_ids,
-
-            **kwargs
-
-        )
-
-        if recipes:
-
-            results_title = (
-                "Recipes matching your preferences"
-            )
-
-            fallback_message = (
-                "The selected method does not have enough "
-                "matching recommendations yet. These recipes "
-                "are based on your saved preferences."
-            )
-
-    # =====================================
-    # POPULARITY FALLBACK
-    # =====================================
-
-    if not recipes and not active_preferences:
-
-        recipes = recommend_popular_recipes(
-            **kwargs
-        )
-
-        if recipes:
-
-            results_title = "Popular recipes"
-
-            fallback_message = (
-                "No matching recommendations from this "
-                "method. Explore community favorites instead."
-            )
-
-    # =====================================
-    # DISCOVERY FALLBACK
-    # =====================================
-
-    if not active_preferences and (
-
-        not recipes
-
-        or (
-            new_user
-            and len(recipes) < top_n
-        )
-
-    ):
-
-        excluded_ids = interacted_ids | {
-
-            recipe["id"]
-
-            for recipe in recipes
-
-        }
-
-        extra = recommend_random_recipes(
-
-            top_n=top_n - len(recipes),
-
-            excluded_ids=excluded_ids,
-
-            max_time=effective_max_time
-
-        )
-
-        if extra:
-
-            recipes.extend(extra)
-
-            results_title = "Recipes to explore"
-
-            fallback_message = (
-                "Explore recipes while we learn more "
-                "about your taste. Community ratings "
-                "are not yet sufficient to provide "
-                "all requested recommendations."
-            )
-
-    # =====================================
     # EMPTY STATE
     # =====================================
 
     if not recipes:
 
-        if active_preferences:
+        if not available_methods[algorithm]:
+
+            fallback_message = unavailable_messages[
+                algorithm
+            ]
+
+        elif active_preferences:
 
             fallback_message = (
-                "No recipes match your saved preferences "
-                "and available time. Your dietary restrictions "
-                "and excluded ingredients have not been ignored."
+                "This recommendation method could not "
+                "find recipes matching your current filters. "
+                "Your dietary restrictions and excluded "
+                "ingredients have been preserved."
             )
 
         else:
 
             fallback_message = (
-                "No recipes match your selected time. "
-                "Try a longer duration."
+                "This recommendation method could not "
+                "find matching recipes. Try adjusting "
+                "your available time or interacting "
+                "with more recipes."
             )
 
-    elif active_preferences and len(recipes) < top_n:
+    elif len(recipes) < top_n:
 
-        fallback_message = (
+        limited_message = (
             f"Only {len(recipes)} matching recommendations "
-            "are available. Your selected restrictions "
-            "have been preserved."
+            "are currently available for this method."
         )
+
+        if fallback_message:
+
+            fallback_message += " " + limited_message
+
+        else:
+
+            fallback_message = limited_message
 
     # =====================================
     # RECIPE DISPLAY INFORMATION
@@ -829,9 +938,12 @@ def for_you():
             label = "Picked for you"
 
             reason = recipe.get(
+
                 "reason",
+
                 "Based on available taste and "
                 "community information."
+
             )
 
             display = (
@@ -847,6 +959,10 @@ def for_you():
             "display_score": display
 
         })
+
+    # =====================================
+    # RENDER FOR YOU PAGE
+    # =====================================
 
     return render_template(
 
@@ -874,7 +990,11 @@ def for_you():
 
         active_preferences=active_preferences,
 
-        new_user=new_user
+        new_user=new_user,
+
+        available_methods=available_methods,
+
+        unavailable_messages=unavailable_messages
 
     )
 
