@@ -9,7 +9,10 @@ from time_estimator import (
 )
 
 from pathlib import Path
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import (
+    TfidfVectorizer,
+    ENGLISH_STOP_WORDS
+)
 from sklearn.metrics.pairwise import cosine_similarity
 
 
@@ -81,19 +84,11 @@ def clean_text(text):
 
     text = unicodedata.normalize("NFKC", str(text))
 
-    # Transformarea in litere mici
-
     text = text.lower()
-
-    # Eliminarea numerelor
 
     text = re.sub(r"\d+", " ", text)
 
-    # Eliminarea caracterelor speciale
-
     text = re.sub(r"[^a-z\s]", " ", text)
-
-    # Eliminarea unitatilor de masura
 
     text = re.sub(
         r"\b(cup|cups|tsp|tbsp|tablespoon|tablespoons|"
@@ -103,8 +98,6 @@ def clean_text(text):
         text
     )
 
-    # Eliminarea termenilor nerelevanti
-
     text = re.sub(
         r"\b(chopped|sliced|diced|minced|finely|"
         r"divided|freshly|peeled|optional)\b",
@@ -112,52 +105,12 @@ def clean_text(text):
         text
     )
 
-    # Eliminarea spatiilor multiple
-
     text = re.sub(r"\s+", " ", text).strip()
 
     return text
 
 
-# 6. Preprocesarea ingredientelor
-
-def preprocess_ingredients(value):
-
-    ingredients = parse_ingredients(value)
-
-    cleaned = [
-        clean_text(ingredient)
-        for ingredient in ingredients
-    ]
-
-    return " ".join(cleaned)
-
-
-df["Processed_Ingredients"] = (
-    df["Cleaned_Ingredients"].apply(
-        preprocess_ingredients
-    )
-)
-
-
-# 7. Construirea matricei TF-IDF
-
-vectorizer = TfidfVectorizer(
-    stop_words="english",
-    ngram_range=(1, 2)
-)
-
-tfidf_matrix = vectorizer.fit_transform(
-    df["Processed_Ingredients"]
-)
-
-print(
-    "Dimensiunea matricei TF-IDF:",
-    tfidf_matrix.shape
-)
-
-
-# 8. Normalizarea cuvintelor pentru comparare
+# 6. Normalizarea singularului si pluralului
 
 def normalize_word(word):
 
@@ -165,11 +118,27 @@ def normalize_word(word):
         "potatoes": "potato",
         "tomatoes": "tomato",
         "leaves": "leaf",
-        "cloves": "clove"
+        "cloves": "clove",
+        "knives": "knife",
+        "loaves": "loaf",
+        "halves": "half"
     }
 
     if word in irregular_words:
         return irregular_words[word]
+
+    unchanged_words = {
+        "asparagus",
+        "couscous",
+        "molasses",
+        "hummus",
+        "citrus",
+        "watercress",
+        "swiss"
+    }
+
+    if word in unchanged_words:
+        return word
 
     if len(word) > 4 and word.endswith("ies"):
         return word[:-3] + "y"
@@ -182,17 +151,325 @@ def normalize_word(word):
     return word
 
 
+# 7. Normalizarea comuna a cuvintelor
+
+def normalize_tfidf_text(text):
+
+    text = clean_text(text)
+
+    return " ".join(
+        normalize_word(word)
+        for word in text.split()
+    )
+
+
+# 8. Identificarea echipamentelor
+
+EQUIPMENT_KEYWORDS = (
+    "mandoline",
+    "mandolin",
+    "baking sheet",
+    "baking tray",
+    "cookie sheet",
+    "thermometer",
+    "food processor",
+    "blender",
+    "stand mixer",
+    "electric mixer",
+    "rolling pin",
+    "parchment paper",
+    "aluminum foil",
+    "aluminium foil",
+    "cheesecloth",
+    "kitchen twine",
+    "skewer",
+    "skewers",
+    "cake pan",
+    "muffin tin",
+    "muffin pan",
+    "baking pan",
+    "baking dish",
+    "wire rack",
+    "fine mesh sieve",
+    "fine-mesh sieve",
+    "pastry bag",
+    "pastry brush",
+    "piping bag",
+    "cookie cutter",
+    "kitchen scale",
+    "dutch oven",
+    "slow cooker",
+    "pressure cooker",
+    "measuring cup",
+    "measuring spoon",
+    "ice cream maker",
+    "springform pan",
+    "pizza stone",
+    "kitchen scissors",
+    "wooden spoon",
+    "plastic wrap"
+)
+
+
+def is_equipment(ingredient):
+
+    text = str(ingredient).lower().strip()
+
+    if re.match(
+        r"^(special\s+)?equipment\b",
+        text
+    ):
+        return True
+
+    text = re.sub(
+        r"\([^)]*\)",
+        "",
+        text
+    )
+
+    text = text.split(",")[0].strip()
+
+    for keyword in EQUIPMENT_KEYWORDS:
+
+        pattern = (
+            r"\b" + re.escape(keyword) + r"s?\s*$"
+        )
+
+        if re.search(pattern, text):
+            return True
+
+    return False
+
+
+# 9. Curatarea ingredientelor pentru afisare
+
+def clean_display_ingredient(ingredient):
+
+    text = unicodedata.normalize(
+        "NFKC",
+        str(ingredient)
+    ).strip()
+
+    # Normalizarea fractiilor Unicode
+
+    text = text.replace("⁄", "/")
+
+    # Eliminarea informatiilor dintre paranteze
+
+    text = re.sub(
+        r"\([^)]*\)",
+        " ",
+        text
+    )
+
+    # Eliminarea cantitatilor de la inceput
+
+    text = re.sub(
+        r"^(?:(?:about|approximately)\s+)?"
+        r"(?:\d+(?:[.,]\d+)?(?:\s*/\s*\d+)?"
+        r"(?:\s*[-–]\s*\d+(?:\s*/\s*\d+)?)?"
+        r"\s*)+",
+        "",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    # Eliminarea unitatilor de masura
+
+    text = re.sub(
+        r"^(?:cups?|tablespoons?|teaspoons?|"
+        r"tbsp\.?|tsp\.?|ounces?|oz\.?|"
+        r"pounds?|lbs?\.?|kilograms?|kg|"
+        r"grams?|g|milliliters?|ml|"
+        r"liters?|litres?|l|"
+        r"quarts?|pints?|gallons?|"
+        r"pinches?|dashes?|handfuls?|"
+        r"packages?|packets?|cans?|"
+        r"bottles?|bunches?|sticks?|"
+        r"slices?|pieces?)\b\s*",
+        "",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    # Eliminarea cuvantului "of"
+
+    text = re.sub(
+        r"^of\s+",
+        "",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    # Eliminarea detaliilor suplimentare
+
+    text = re.split(
+        r",|\bsuch as\b|\bfor serving\b|"
+        r"\bfor garnish\b|\bto taste\b|"
+        r"\bas needed\b|\bfor frying\b",
+        text,
+        maxsplit=1,
+        flags=re.IGNORECASE
+    )[0]
+
+    # Eliminarea termenilor de preparare
+
+    text = re.sub(
+        r"\b(chopped|sliced|diced|minced|"
+        r"finely|coarsely|divided|freshly|"
+        r"peeled|optional|seeded|"
+        r"trimmed|drained|rinsed|"
+        r"crushed|grated|softened|"
+        r"melted|sifted|beaten|"
+        r"room temperature)\b",
+        " ",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    # Eliminarea dimensiunilor
+
+    text = re.sub(
+        r"^(?:(?:small|medium|large|extra-large)\s+)+",
+        "",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    text = re.sub(
+        r"\s+",
+        " ",
+        text
+    ).strip(" ,;:-.")
+
+    if not text:
+        return ""
+
+    return text[0].upper() + text[1:]
+
+
+# 10. Preprocesarea avansata pentru TF-IDF
+
+def prepare_ingredient_document(ingredients):
+
+    cleaned = []
+
+    for ingredient in ingredients:
+
+        # Excluderea echipamentelor
+
+        if is_equipment(ingredient):
+            continue
+
+        # Curatarea cantitatilor si a detaliilor
+
+        name = clean_display_ingredient(
+            ingredient
+        )
+
+        # Eliminarea termenilor suplimentari
+
+        name = re.sub(
+            r"\b(?:smashed|chilled|approximately)\b",
+            " ",
+            name,
+            flags=re.IGNORECASE
+        )
+
+        # Eliminarea cantitatilor de tipul "15 to 20"
+
+        name = re.sub(
+            r"^\s*to\s+\d+\s*",
+            "",
+            name,
+            flags=re.IGNORECASE
+        )
+
+        # Normalizarea singularului si pluralului
+
+        name = normalize_tfidf_text(name)
+
+        if name:
+            cleaned.append(name)
+
+    # Separatorul pastreaza limitele ingredientelor
+
+    return " | ".join(cleaned)
+
+
+# 11. Preprocesarea ingredientelor din dataset
+
+def preprocess_ingredients(value):
+
+    ingredients = parse_ingredients(value)
+
+    return prepare_ingredient_document(
+        ingredients
+    )
+
+
+# 12. Analizor personalizat pentru TF-IDF
+
+def ingredient_analyzer(document):
+
+    # Fiecare ingredient este analizat separat
+
+    for ingredient in document.split("|"):
+
+        words = [
+            word
+            for word in ingredient.split()
+            if len(word) >= 2
+            and word not in ENGLISH_STOP_WORDS
+        ]
+
+        # Unigrame
+
+        yield from words
+
+        # Bigrame formate doar in interiorul
+        # aceluiasi ingredient
+
+        yield from (
+            a + " " + b
+            for a, b in zip(words, words[1:])
+        )
+
+
+# 13. Construirea matricei TF-IDF
+
+df["Processed_Ingredients"] = (
+    df["Cleaned_Ingredients"].apply(
+        preprocess_ingredients
+    )
+)
+
+vectorizer = TfidfVectorizer(
+    analyzer=ingredient_analyzer
+)
+
+tfidf_matrix = vectorizer.fit_transform(
+    df["Processed_Ingredients"]
+)
+
+print(
+    "Dimensiunea matricei TF-IDF:",
+    tfidf_matrix.shape
+)
+
+
+# 14. Transformarea ingredientelor in token-uri
+
 def ingredient_tokens(ingredient):
 
-    cleaned = clean_text(ingredient)
+    normalized = normalize_tfidf_text(
+        ingredient
+    )
 
-    return {
-        normalize_word(word)
-        for word in cleaned.split()
-    }
+    return set(normalized.split())
 
 
-# 9. Prelucrarea ingredientelor utilizatorului
+# 15. Prelucrarea ingredientelor utilizatorului
 
 def parse_user_ingredients(user_ingredients):
 
@@ -208,7 +485,7 @@ def parse_user_ingredients(user_ingredients):
     ]
 
 
-# 10. Verificarea ingredientelor disponibile
+# 16. Verificarea ingredientelor disponibile
 
 def ingredient_matches(
     recipe_ingredient,
@@ -237,7 +514,7 @@ def ingredient_matches(
     return False
 
 
-# 11. Calcularea ingredientelor disponibile si lipsa
+# 17. Calcularea ingredientelor disponibile si lipsa
 
 def calculate_ingredient_coverage(
     recipe_ingredients,
@@ -250,23 +527,44 @@ def calculate_ingredient_coverage(
 
     for ingredient in recipe_ingredients:
 
-        if not clean_text(ingredient):
+        # Excluderea echipamentelor
+
+        if is_equipment(ingredient):
             continue
+
+        # Curatarea denumirii pentru afisare
+
+        display_ingredient = clean_display_ingredient(
+            ingredient
+        )
+
+        if not clean_text(display_ingredient):
+            continue
+
+        # Verificarea ingredientului original
 
         if ingredient_matches(
             ingredient,
             user_ingredients
         ):
 
-            available_ingredients.append(ingredient)
+            available_ingredients.append(
+                display_ingredient
+            )
 
         else:
 
-            missing_ingredients.append(ingredient)
+            missing_ingredients.append(
+                display_ingredient
+            )
 
-    available_count = len(available_ingredients)
+    available_count = len(
+        available_ingredients
+    )
 
-    missing_count = len(missing_ingredients)
+    missing_count = len(
+        missing_ingredients
+    )
 
     total_count = available_count + missing_count
 
@@ -291,7 +589,7 @@ def calculate_ingredient_coverage(
     }
 
 
-# 12. Content-Based Filtering
+# 18. Content-Based Filtering
 
 def recommend_recipes(
     user_ingredients,
@@ -299,13 +597,33 @@ def recommend_recipes(
     max_time=None
 ):
 
-    # Preprocesarea ingredientelor introduse
+    if top_n <= 0:
+        return []
 
-    user_text = clean_text(user_ingredients)
+    # Separarea ingredientelor utilizatorului
 
     user_ingredients_list = parse_user_ingredients(
         user_ingredients
     )
+
+    # Aplicarea aceleiasi preprocesari ca pentru dataset
+
+    user_text = prepare_ingredient_document(
+        user_ingredients_list
+    )
+
+    print(
+        "Ingrediente primite:",
+        user_ingredients
+    )
+
+    print(
+        "Ingrediente normalizate pentru TF-IDF:",
+        user_text
+    )
+
+    if not user_text:
+        return []
 
     # Transformarea ingredientelor intr-un vector TF-IDF
 
@@ -361,6 +679,8 @@ def recommend_recipes(
                 recipe["Estimated_Time"]
             ),
 
+            # Lista originala, cu gramaje si cantitati
+
             "ingredients": parse_ingredients(
                 recipe["Ingredients"]
             ),
@@ -368,6 +688,8 @@ def recommend_recipes(
             "instructions": recipe["Instructions"],
 
             "image_name": recipe["Image_Name"],
+
+            # Scorul calculat prin Cosine Similarity
 
             "score": round(
                 float(similarities[index]) * 100,
@@ -400,7 +722,7 @@ def recommend_recipes(
     return recommendations
 
 
-# 13. Obtinerea unei retete dupa ID
+# 19. Obtinerea unei retete dupa ID
 
 def get_recipe_by_id(recipe_id):
 
@@ -436,7 +758,7 @@ def get_recipe_by_id(recipe_id):
     }
 
 
-# 14. Testarea algoritmului
+# 20. Testarea algoritmului
 
 if __name__ == "__main__":
 
@@ -471,14 +793,13 @@ if __name__ == "__main__":
         )
 
         print(
-            f"Ingrediente disponibile: "
-            f"{recipe['available_count']}/"
-            f"{recipe['total_count']}"
+            f"Timp estimat: {recipe['formatted_time']}"
         )
 
         print(
-            f"Acoperire ingrediente: "
-            f"{recipe['coverage']}%"
+            f"Ingrediente disponibile: "
+            f"{recipe['available_count']}/"
+            f"{recipe['total_count']}"
         )
 
         print("\nIngrediente disponibile:")

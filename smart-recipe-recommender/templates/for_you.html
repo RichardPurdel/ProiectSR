@@ -670,9 +670,16 @@
 
                             <!-- Recommendation score -->
 
-                            <span class="score">
-                                {{ recipe.display_score }}
-                            </span>
+                            <!-- Display scores only for Content-Based,
+                                 Preference-Based and Hybrid Filtering -->
+
+                            {% if algorithm in ["content", "preference", "hybrid"] and recipe.score is not none %}
+
+                                <span class="score">
+                                    {{ recipe.display_score }}
+                                </span>
+
+                            {% endif %}
 
 
                             <!-- Favorite button -->

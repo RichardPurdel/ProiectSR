@@ -290,69 +290,10 @@
                             <p class="favorite-message"
                                role="status"></p>
 
-                            <progress
-                                class="progress"
-                                value="{{ recipe.score }}"
-                                max="100"
-                                aria-label="Recipe similarity">
-                            </progress>
 
-
-                            <!-- Ingredient coverage -->
+                            <!-- Available and missing ingredients -->
 
                             {% if recipe.coverage is defined %}
-
-                                <div class="coverage-box">
-
-                                    <div class="coverage-header">
-
-                                        <strong>
-                                            Ingredient match
-                                        </strong>
-
-                                        <span>
-                                            {{ recipe.coverage }}%
-                                        </span>
-
-                                    </div>
-
-                                    <progress
-                                        class="coverage-progress"
-                                        value="{{ recipe.coverage }}"
-                                        max="100"
-                                        aria-label="Ingredient coverage">
-                                    </progress>
-
-                                    <p class="coverage-description">
-
-                                        You have
-                                        {{ recipe.available_count }}
-                                        of
-                                        {{ recipe.total_count }}
-                                        ingredients.
-
-                                    </p>
-
-                                    <div class="ingredient-stats">
-
-                                        <span class="available-badge">
-
-                                            ✓ {{ recipe.available_count }}
-                                            available
-
-                                        </span>
-
-                                        <span class="missing-badge">
-
-                                            {{ recipe.missing_count }}
-                                            missing
-
-                                        </span>
-
-                                    </div>
-
-                                </div>
-
 
                                 <!-- Available ingredients -->
 

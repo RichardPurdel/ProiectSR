@@ -10,7 +10,7 @@ from recommender import (
     df,
     vectorizer,
     tfidf_matrix,
-    clean_text,
+    prepare_ingredient_document,
     get_recipe_by_id,
     matches_time
 )
@@ -264,7 +264,6 @@ def contains_keyword(text, keyword):
     keyword = keyword.strip().lower()
 
     if not keyword:
-
         return False
 
     pattern = (
@@ -352,7 +351,6 @@ def calculate_cuisine_score(
 ):
 
     if not preferred_cuisines:
-
         return None
 
     scores = []
@@ -436,7 +434,6 @@ def calculate_experience_score(
 ):
 
     if preferred_experience == "No preference":
-
         return None
 
     levels = {
@@ -473,16 +470,22 @@ def calculate_ingredient_scores(
 ):
 
     if not preferred_ingredients:
-
         return None
 
-    user_text = clean_text(
-        " ".join(preferred_ingredients)
+    # Aplicarea aceleiasi preprocesari
+    # utilizate pentru dataset si cautare
+
+    user_text = prepare_ingredient_document(
+        preferred_ingredients
     )
+
+    # Transformarea preferintelor intr-un vector TF-IDF
 
     user_vector = vectorizer.transform(
         [user_text]
     )
+
+    # Calcularea similaritatii cosinus
 
     scores = cosine_similarity(
         user_vector,

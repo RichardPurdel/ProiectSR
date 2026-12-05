@@ -3275,3 +3275,6 @@ footer p {
     }
 
 }
+.coverage-box {
+    display: none;
+}
