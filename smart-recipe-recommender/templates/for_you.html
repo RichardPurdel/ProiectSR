@@ -52,8 +52,8 @@
                     <h2>Your cooking preferences</h2>
 
                     <p>
-                        We use your selected preferences
-                        to personalize your recommendations.
+                        Your saved preferences are applied to Based on your
+                        preferences and Just for you recommendations.
                     </p>
 
                 </div>
@@ -409,9 +409,9 @@
                         <select name="max_time"
                                 id="max_time">
 
-                            <option value="">
+                            <option value="" id="default-time-option" {% if max_time is none %}selected{% endif %}>
 
-                                {% if active_preferences and preferences.max_time != "any" %}
+                                {% if apply_saved_preferences and preferences.max_time != "any" %}
 
                                     Use saved preference
 
@@ -471,13 +471,17 @@
                     Estimated time is based on durations mentioned
                     in the recipe instructions. Actual time may vary.
 
-                    {% if active_preferences and preferences.max_time != "any" %}
-
+                    <span id="saved-time-note"
+                          {% if not apply_saved_preferences or preferences.max_time == "any" %}hidden{% endif %}>
                         Your saved cooking time preference
                         of {{ preferences.max_time }} minutes
                         is also applied.
-
-                    {% endif %}
+                    </span>
+                    <span id="independent-method-note"
+                          {% if apply_saved_preferences %}hidden{% endif %}>
+                        Saved dietary preferences and excluded ingredients
+                        are not applied to this method. Check ingredients before cooking.
+                    </span>
 
                 </p>
 
@@ -613,7 +617,7 @@
                             You can select another available method
                             or discover recipes using your ingredients.
 
-                        {% elif active_preferences %}
+                        {% elif apply_saved_preferences %}
 
                             This method could not find recipes
                             matching your current preferences and filters.
@@ -1265,6 +1269,18 @@
             );
 
             recommendationSubmit.disabled = !selectedMethod;
+
+            const activePreferences = "{{ active_preferences | tojson }}" === "true";
+            const usesPreferences = activePreferences
+                && Boolean(selectedMethod)
+                && ["preference", "hybrid"].includes(selectedMethod.value);
+            const hasSavedTime = "{{ preferences.max_time }}" !== "any";
+            const useSavedTime = usesPreferences && hasSavedTime;
+
+            document.getElementById("default-time-option").textContent =
+                useSavedTime ? "Use saved preference" : "Any time";
+            document.getElementById("saved-time-note").hidden = !useSavedTime;
+            document.getElementById("independent-method-note").hidden = !!usesPreferences;
 
         }
 

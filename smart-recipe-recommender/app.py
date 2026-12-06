@@ -647,9 +647,14 @@ def for_you():
         request.args.get("show_technical") == "1"
     )
 
+    apply_saved_preferences = (
+        active_preferences
+        and algorithm in ("preference", "hybrid")
+    )
+
     effective_max_time = max_time
 
-    if active_preferences:
+    if apply_saved_preferences:
 
         effective_max_time = get_effective_max_time(
 
@@ -672,7 +677,7 @@ def for_you():
 
     candidate_kwargs = dict(
 
-        top_n=100 if active_preferences else top_n,
+        top_n=100 if apply_saved_preferences else top_n,
 
         max_time=effective_max_time
 
@@ -773,7 +778,7 @@ def for_you():
     # APPLY SAVED USER PREFERENCES
     # =====================================
 
-    if active_preferences:
+    if apply_saved_preferences:
 
         recipes = filter_recipes_by_preferences(
 
@@ -799,7 +804,7 @@ def for_you():
                 algorithm
             ]
 
-        elif active_preferences:
+        elif apply_saved_preferences:
 
             fallback_message = (
                 "This recommendation method could not "
@@ -989,6 +994,8 @@ def for_you():
         preferences=preferences,
 
         active_preferences=active_preferences,
+
+        apply_saved_preferences=apply_saved_preferences,
 
         new_user=new_user,
 
